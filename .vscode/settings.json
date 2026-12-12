@@ -51,5 +51,5 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "VR期末作业项目.sln"
+    "dotnet.defaultSolution": "Castle_Mystery_Hunt.sln"
 }
