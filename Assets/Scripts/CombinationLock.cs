@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -14,6 +15,9 @@ using UnityEngine.XR.Interaction.Toolkit;
 /// 交互流程：
 ///   按键 x N -> CheckCombo -> 正确则 UnlockCombo（保持解锁），错误则清空输入重来。
 /// 注：按需求已移除「解锁后重设密码」功能，解锁状态一经达成就保持。
+///
+/// 解锁联动：密码正确后延时 1 秒，让最终门 Wall_Straight_FINAL_DOOR 渐隐 3 秒，
+/// 渐隐完成后关闭门（含子物体）的碰撞体。门是 prefab 内部子物体，按名字查找。
 /// </summary>
 public class CombinationLock : MonoBehaviour
 {
@@ -46,6 +50,23 @@ public class CombinationLock : MonoBehaviour
     [Header("解锁联动（可选）")]
     [Tooltip("锁定期间禁用、解锁后启用的组件。例：把门的 DoorInteractable 拖进来，密码正确后才能抓门开门。")]
     [SerializeField] Behaviour[] enableOnUnlock;
+
+    [Header("解锁后最终门渐隐")]
+    [Tooltip("密码正确后要渐隐的门对象名。prefab 内部子物体按名字查找即可，无需拖引用。")]
+    [SerializeField] string finalDoorName = "Wall_Straight_FINAL_DOOR";
+
+    [Tooltip("密码正确后等待多少秒才开始渐隐。")]
+    [SerializeField] float fadeDelay = 1f;
+
+    [Tooltip("门的渐隐时长（秒）。")]
+    [SerializeField] float fadeSeconds = 3f;
+
+    [Tooltip("渐隐完成后关闭门（含子物体）的碰撞体。")]
+    [SerializeField] bool disableColliderAfterFade = true;
+
+    [Header("调试")]
+    [Tooltip("开启后，Play 模式下按 U 键自动输入正确密码并解锁（走正常校验流程，含门渐隐联动）。")]
+    [SerializeField] bool debugMode = true;
 
     [Header("事件（可在 Inspector 接线，例如解锁后播放开门动画）")]
     public UnityEvent onUnlocked = new UnityEvent();
@@ -88,6 +109,41 @@ public class CombinationLock : MonoBehaviour
         Debug.Log(string.Format(
             "[CombinationLock] 就绪：按键接线 {0}/{1}（空槽 {2}），密码 {3} 位，面板位置 {4}",
             wired, comboButtons != null ? comboButtons.Length : 0, empty, CodeLength, transform.position), this);
+    }
+
+    void Update()
+    {
+        if (!debugMode) return;
+        if (!DebugUnlockPressed()) return;
+        if (!isLocked) return;
+
+        Debug.Log("[CombinationLock] Debug：U 键自动输入正确密码", this);
+
+        // 把正确密码逐位写入缓存，走与手动按键完全一致的校验流程，
+        // 这样解锁事件与最终门渐隐联动都会正常触发。
+        ResetUserValues();
+        if (inputText != null) inputText.text = string.Empty;
+        for (int i = 0; i < comboValue.Length; i++)
+        {
+            inputValue[i] = comboValue[i];
+            currentPressNum++;
+            if (inputText != null) inputText.text += comboValue[i].ToString();
+        }
+        CheckCombo();
+    }
+
+    /// <summary>读取 Debug 解锁键（兼容新旧 Input System）。</summary>
+    static bool DebugUnlockPressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.uKey.wasPressedThisFrame) return true;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        return Input.GetKeyDown(KeyCode.U);
+#else
+        return false;
+#endif
     }
 
     void OnDestroy()
@@ -160,6 +216,9 @@ public class CombinationLock : MonoBehaviour
         RefreshLockVisual();
         onUnlocked?.Invoke();
         ResetUserValues();
+
+        // 密码正确：先延时，再让最终门渐隐并在结束后关闭碰撞体
+        StartCoroutine(FadeFinalDoorAfterUnlock());
     }
 
     /// <summary>清空输入缓存与计数，为下一次输入做准备。</summary>
@@ -193,6 +252,97 @@ public class CombinationLock : MonoBehaviour
     {
         if (!isLocked) return;
         ResetUserValues();
+    }
+
+    /// <summary>密码正确后：等待 fadeDelay，再用 fadeSeconds 把最终门渐隐，结束后关碰撞。</summary>
+    IEnumerator FadeFinalDoorAfterUnlock()
+    {
+        if (fadeDelay > 0f)
+            yield return new WaitForSeconds(fadeDelay);
+
+        GameObject door = FindByNameInScene(finalDoorName);
+        if (door == null)
+        {
+            Debug.LogWarning(string.Format("[CombinationLock] 找不到最终门：{0}", finalDoorName), this);
+            yield break;
+        }
+
+        // 先切到透明渲染（只改运行时实例材质，不影响 prefab 资产）
+        Renderer[] renderers = door.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Material[] mats = renderers[i].materials;
+            for (int m = 0; m < mats.Length; m++)
+                if (mats[m] != null) PrepareTransparent(mats[m]);
+            renderers[i].materials = mats;
+        }
+
+        float duration = Mathf.Max(0.01f, fadeSeconds);
+        for (float t = 0f; t < duration; t += Time.deltaTime)
+        {
+            SetDoorAlpha(door, 1f - Mathf.Clamp01(t / duration));
+            yield return null;
+        }
+        SetDoorAlpha(door, 0f);
+
+        // 渐隐完成后才关碰撞，避免玩家提前穿门
+        if (disableColliderAfterFade)
+        {
+            Collider[] colliders = door.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++) colliders[i].enabled = false;
+        }
+
+        Debug.Log(string.Format("[CombinationLock] 最终门 {0} 渐隐完成（{1:F2}s），碰撞体已关闭",
+            door.name, duration), this);
+    }
+
+    static void PrepareTransparent(Material mat)
+    {
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);          // URP: Transparent
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);              // Alpha 混合
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetInt("_ZWrite", 0);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+    }
+
+    static void SetDoorAlpha(GameObject door, float alpha)
+    {
+        Renderer[] renderers = door.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            Material[] mats = renderers[i].materials;
+            for (int m = 0; m < mats.Length; m++)
+            {
+                Material mat = mats[m];
+                if (mat == null) continue;
+                if (mat.HasProperty("_BaseColor"))
+                {
+                    Color c = mat.GetColor("_BaseColor"); c.a = alpha; mat.SetColor("_BaseColor", c);
+                }
+                if (mat.HasProperty("_Color"))
+                {
+                    Color c = mat.GetColor("_Color"); c.a = alpha; mat.SetColor("_Color", c);
+                }
+            }
+            renderers[i].materials = mats;
+        }
+    }
+
+    /// <summary>在当前场景（含非激活子物体）里按名字查找对象。</summary>
+    static GameObject FindByNameInScene(string name)
+    {
+        if (string.IsNullOrEmpty(name)) return null;
+        GameObject[] roots = UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects();
+        for (int i = 0; i < roots.Length; i++)
+        {
+            Transform[] all = roots[i].GetComponentsInChildren<Transform>(true);
+            for (int j = 0; j < all.Length; j++)
+                if (all[j].name == name) return all[j].gameObject;
+        }
+        return null;
     }
 
     /// <summary>由搭建脚本调用，注入全部引用。</summary>

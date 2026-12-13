@@ -4080,6 +4080,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6304700257774420491, guid: 549c69af39b84624b8a053537c407def,
         type: 3}
+      propertyPath: m_Name
+      value: Wall_Straight_FINAL_DOOR
+      objectReference: {fileID: 0}
+    - target: {fileID: 6304700257774420491, guid: 549c69af39b84624b8a053537c407def,
+        type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
@@ -4679,6 +4684,8 @@ PrefabInstance:
     - {fileID: 3674741052785208356, guid: 549c69af39b84624b8a053537c407def, type: 3}
     - {fileID: 3673185130871963582, guid: 549c69af39b84624b8a053537c407def, type: 3}
     - {fileID: 3673185131623671998, guid: 549c69af39b84624b8a053537c407def, type: 3}
+    - {fileID: 3673185129717773757, guid: 549c69af39b84624b8a053537c407def, type: 3}
+    - {fileID: 3673185130852086306, guid: 549c69af39b84624b8a053537c407def, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 3674741053296429506, guid: 549c69af39b84624b8a053537c407def,
@@ -15150,6 +15157,11 @@ MonoBehaviour:
   lockText: Locked
   wrongText: Try Again
   enableOnUnlock: []
+  finalDoorName: Wall_Straight_FINAL_DOOR
+  fadeDelay: 1
+  fadeSeconds: 3
+  disableColliderAfterFade: 1
+  debugMode: 0
   onUnlocked:
     m_PersistentCalls:
       m_Calls: []
@@ -15229,7 +15241,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1802896462}
   m_LocalRotation: {x: -0, y: -0.0035418654, z: -0, w: -0.99999374}
-  m_LocalPosition: {x: 0, y: 0, z: -0.75}
+  m_LocalPosition: {x: 0, y: 0, z: 11.399}
   m_LocalScale: {x: 0.001, y: 0.001, z: 0.001}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -15243,7 +15255,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0.406, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -8.7, y: 1.35}
+  m_AnchoredPosition: {x: -1.214, y: 1.35}
   m_SizeDelta: {x: 640, y: 800}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1803928286 stripped
