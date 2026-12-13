@@ -65,8 +65,11 @@ public class CombinationLock : MonoBehaviour
     [SerializeField] bool disableColliderAfterFade = true;
 
     [Header("调试")]
-    [Tooltip("开启后，Play 模式下按 U 键自动输入正确密码并解锁（走正常校验流程，含门渐隐联动）。")]
+    [Tooltip("开启后：Play 模式按 U 自动输入正确密码解锁；按 I 直接把金币设为目标值。")]
     [SerializeField] bool debugMode = true;
+
+    [Tooltip("Debug 按 I 时金币设定的目标值。")]
+    [SerializeField] int debugCoinTarget = 500;
 
     [Header("事件（可在 Inspector 接线，例如解锁后播放开门动画）")]
     public UnityEvent onUnlocked = new UnityEvent();
@@ -114,6 +117,12 @@ public class CombinationLock : MonoBehaviour
     void Update()
     {
         if (!debugMode) return;
+
+        if (DebugCoinPressed())
+        {
+            DebugGrantCoins();
+        }
+
         if (!DebugUnlockPressed()) return;
         if (!isLocked) return;
 
@@ -144,6 +153,46 @@ public class CombinationLock : MonoBehaviour
 #else
         return false;
 #endif
+    }
+
+    /// <summary>读取 Debug 加金币键（兼容新旧 Input System）。</summary>
+    static bool DebugCoinPressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.iKey.wasPressedThisFrame) return true;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        return Input.GetKeyDown(KeyCode.I);
+#else
+        return false;
+#endif
+    }
+
+    /// <summary>Debug 把金币补到目标值，走正常加币接口以同步更新 HUD。</summary>
+    void DebugGrantCoins()
+    {
+        PlayerAttributes attributes = FindObjectOfType<PlayerAttributes>();
+        if (attributes == null)
+        {
+            Debug.LogWarning("[CombinationLock] Debug：场景中找不到 PlayerAttributes，无法设置金币", this);
+            return;
+        }
+
+        int delta = debugCoinTarget - attributes.coin;
+        if (delta > 0)
+        {
+            attributes.AddCoin(delta);
+        }
+        else if (delta < 0)
+        {
+            // 目标值低于当前金币时直接回写，并主动刷新 HUD
+            attributes.coin = debugCoinTarget;
+            if (attributes.gameEnding != null) attributes.gameEnding.UpdateCoin();
+        }
+
+        Debug.Log(string.Format("[CombinationLock] Debug：I 键设置金币 = {0}（目标 {1}）",
+            attributes.coin, debugCoinTarget), this);
     }
 
     void OnDestroy()
