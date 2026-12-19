@@ -2490,18 +2490,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3670321953610276553, guid: 549c69af39b84624b8a053537c407def,
         type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -21.719
+      objectReference: {fileID: 0}
+    - target: {fileID: 3670321953610276553, guid: 549c69af39b84624b8a053537c407def,
+        type: 3}
       propertyPath: m_LocalPosition.y
       value: 1.044
       objectReference: {fileID: 0}
     - target: {fileID: 3670321953610276553, guid: 549c69af39b84624b8a053537c407def,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.99
+      value: -0.785
       objectReference: {fileID: 0}
     - target: {fileID: 3670553185888317280, guid: 549c69af39b84624b8a053537c407def,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 2.349
+      value: 2.43
       objectReference: {fileID: 0}
     - target: {fileID: 3673070965209554635, guid: 549c69af39b84624b8a053537c407def,
         type: 3}
@@ -3776,7 +3781,7 @@ PrefabInstance:
     - target: {fileID: 3734704275485879734, guid: 549c69af39b84624b8a053537c407def,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.1
+      value: 0.2
       objectReference: {fileID: 0}
     - target: {fileID: 3734704275485879734, guid: 549c69af39b84624b8a053537c407def,
         type: 3}
@@ -4933,10 +4938,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Pay attention to the number\n of rod-shaped\n objects on the stage"
+  m_text: "\u6CE8\u610F\u684C\u5B50\u4E0A\u6BCF\u4E2A\u7269\u4F53\n\u68D2\u72B6\u7269\u7684\u6570\u91CF"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: a5cf649d0a808ab418116076e692f1eb, type: 2}
-  m_sharedMaterial: {fileID: -5497698465047781377, guid: a5cf649d0a808ab418116076e692f1eb,
+  m_fontAsset: {fileID: 11400000, guid: 97c50d3129706694c98fe63ea8de7c54, type: 2}
+  m_sharedMaterial: {fileID: -868994195794352482, guid: 97c50d3129706694c98fe63ea8de7c54,
     type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -4961,8 +4966,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 50
-  m_fontSizeBase: 50
+  m_fontSize: 72
+  m_fontSizeBase: 72
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -5027,8 +5032,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 61}
-  m_SizeDelta: {x: 560, y: 80}
+  m_AnchoredPosition: {x: 0, y: 43}
+  m_SizeDelta: {x: 880, y: 240}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &372653814
 GameObject:
@@ -11603,7 +11608,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_UiScaleMode: 0
-  m_ReferencePixelsPerUnit: 100
+  m_ReferencePixelsPerUnit: 1
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 800, y: 600}
   m_ScreenMatchMode: 0
@@ -11644,7 +11649,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1274159942}
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0, z: -0.938}
+  m_LocalPosition: {x: 0, y: 0, z: -0.696}
   m_LocalScale: {x: 0.001, y: 0.001, z: 0.001}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -11654,8 +11659,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -20.5, y: 1.35}
-  m_SizeDelta: {x: 640, y: 800}
+  m_AnchoredPosition: {x: -20.806005, y: 1.073}
+  m_SizeDelta: {x: 960, y: 1200}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1275279785
 GameObject:
