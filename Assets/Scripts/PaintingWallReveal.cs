@@ -383,4 +383,7 @@ public class PaintingWallReveal : MonoBehaviour
 
     public Binding[] GetBindings() { return bindings; }
     public float FadeSeconds { get { return fadeSeconds; } }
+
+    /// <summary>机关是否已经触发（两面墙开始渐隐后为 true）。</summary>
+    public bool Revealed { get { return revealed; } }
 }
