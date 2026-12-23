@@ -75,6 +75,9 @@ public class CombinationLock : MonoBehaviour
     public UnityEvent onUnlocked = new UnityEvent();
     public UnityEvent onWrongCode = new UnityEvent();
 
+    /// <summary>密码正确时触发（供 FinalDoorUnlock 等脚本订阅，无需在 Inspector 手动接线）。</summary>
+    public event Action Unlocked;
+
     // 输入暂存（对应 PPT UI3 第 13 页的四个变量）
     int[] inputValue;
     int maxPressNum;
@@ -263,6 +266,7 @@ public class CombinationLock : MonoBehaviour
     {
         isLocked = false;
         RefreshLockVisual();
+        Unlocked?.Invoke();
         onUnlocked?.Invoke();
         ResetUserValues();
 
