@@ -15,7 +15,8 @@ public class XRButtonInteractable : XRSimpleInteractable, IPointerDownHandler, I
     [SerializeField] Color hoveredColor = new Color(0.36f, 0.29f, 0.16f);
     [SerializeField] Color pressedColor = new Color(0.76f, 0.58f, 0.20f);
     [SerializeField] bool pollControllerTrigger = true;
-    [SerializeField] bool dwellEnabled = true;
+    [Tooltip("辅助输入。双手操作时建议关闭，以免另一只手在相邻数字上意外输入。")]
+    [SerializeField] bool dwellEnabled;
     [SerializeField, Min(0.1f)] float dwellSeconds = 0.9f;
     [SerializeField, Min(0.01f)] float refireGuard = 0.25f;
 

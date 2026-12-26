@@ -9,7 +9,12 @@ public class WayPointsPatrol : MonoBehaviour
     int next;
     float retryAfter;
 
-    void Awake() => agent = GetComponent<NavMeshAgent>();
+    // 等场景中的 NavMeshSurface 完成 OnEnable，再把巡逻者放上网格。
+    void Start()
+    {
+        agent = GetComponent<NavMeshAgent>();
+        agent.enabled = true;
+    }
 
     void Update()
     {

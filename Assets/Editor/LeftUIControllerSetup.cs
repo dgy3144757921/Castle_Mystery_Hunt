@@ -42,6 +42,7 @@ public static class LeftUIControllerSetup
         ray.raycastMask = Physics.DefaultRaycastLayers;
         ray.raycastTriggerInteraction = QueryTriggerInteraction.Ignore;
         ray.allowAnchorControl = false;
+        ray.useForceGrab = false;
         ray.interactionLayers = ray.interactionLayers.value | InteractionLayerMask.GetMask("Default", "Grab", "Socket");
 
         body.isKinematic = true;
