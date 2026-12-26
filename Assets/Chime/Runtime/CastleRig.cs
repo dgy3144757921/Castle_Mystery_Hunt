@@ -145,12 +145,10 @@ public class CastleRig : MonoBehaviour
     }
 
     // 手柄离线时射线会从眼前原点射出。仅隐藏线条，保留追踪和抓取状态。
-    void UpdateRay(XRInteractorLineVisual ray, XRNode node)
+    void UpdateRay(XRInteractorLineVisual ray, Controller hand)
     {
         if (!ray) return;
-        var device = InputDevices.GetDeviceAtXRNode(node);
-        bool tracked = device.isValid && (!device.TryGetFeatureValue(CommonUsages.isTracked, out bool active) || active);
-        bool visible = tracked && !suspended;
+        bool visible = !suspended && hand != null && hand.isTracked.isPressed;
         if (ray.enabled != visible) ray.enabled = visible;
     }
 
@@ -200,8 +198,8 @@ public class CastleRig : MonoBehaviour
     {
         if (!Desktop && !Simulated)
         {
-            UpdateRay(leftRay, XRNode.LeftHand);
-            UpdateRay(rightRay, XRNode.RightHand);
+            UpdateRay(leftRay, Controller.leftHand);
+            UpdateRay(rightRay, Controller.rightHand);
         }
         Vector3 feet = transform.InverseTransformPoint(head.position);
         feet.y = 0;
