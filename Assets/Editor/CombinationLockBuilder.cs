@@ -11,11 +11,11 @@ using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 
 /// <summary>
-/// 一键搭建密码锁面板（复刻课堂 PPT UI1~UI4 的 Combination Lock）。
+/// 检查或创建密码锁面板（复刻课堂 PPT UI1~UI4 的 Combination Lock）。
 /// 生成内容：World Space XR Canvas + 数字键盘 + 状态显示 + CombinationLock 控制器，
 /// 并补齐 XR UI 所需的 EventSystem / XRUIInputModule 配置。
 ///
-/// 菜单：Tools/古堡寻秘/一键搭建密码锁面板
+/// 菜单：Tools/古堡寻秘/检查或创建密码锁面板
 /// 命令行：-executeMethod CombinationLockBuilder.BuildFromCommandLine
 /// </summary>
 public static class CombinationLockBuilder
@@ -24,13 +24,10 @@ public static class CombinationLockBuilder
     public const string RootName = "LockPanel (XR UI)";
     public const string EventSystemName = "EventSystem";
 
-    // 面板在世界中的落位：玩家出生点前方 3.4m，正面朝向玩家，进游戏即可看到。
-    // 生成后可直接在 Scene 视图拖动微调。
-    public static readonly Vector3 PanelPosition = new Vector3(-8.70f, 1.35f, -0.75f);
-    public static readonly Vector3 PanelEuler = new Vector3(0f, 202f, 0f);
-
-    // 默认密码 7-3-5，可在 CombinationLock 的 Combo Value 里改
-    static readonly int[] DefaultCode = { 7, 3, 5 };
+    // 仅用于面板缺失时的初始位置；保留场景内已经编辑好的面板和引用。
+    public static readonly Vector3 PanelPosition = new Vector3(-1.214f, 1.35f, 11.399f);
+    public static readonly Vector3 PanelEuler = Vector3.zero;
+    static readonly int[] DefaultCode = { 3, 4, 0 };
 
     static readonly Color PanelBg = new Color(0.086f, 0.078f, 0.090f, 0.97f);
     static readonly Color PanelEdge = new Color(0.42f, 0.325f, 0.176f, 1f);
@@ -45,7 +42,7 @@ public static class CombinationLockBuilder
     const float CanvasW = 640f;
     const float CanvasH = 800f;
 
-    [MenuItem("Tools/古堡寻秘/一键搭建密码锁面板", false, 10)]
+    [MenuItem("Tools/古堡寻秘/检查或创建密码锁面板", false, 10)]
     public static void BuildMenu()
     {
         var scene = EditorSceneManager.GetActiveScene();
@@ -55,6 +52,13 @@ public static class CombinationLockBuilder
             scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         }
 
+        var existing = UnityEngine.Object.FindObjectOfType<CombinationLock>(true);
+        if (existing)
+        {
+            Selection.activeGameObject = existing.gameObject;
+            Debug.Log("[LockSetup] 保留现有面板及其引用。");
+            return;
+        }
         var root = BuildInternal();
         if (root != null)
         {
@@ -70,6 +74,11 @@ public static class CombinationLockBuilder
         try
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (UnityEngine.Object.FindObjectOfType<CombinationLock>(true))
+            {
+                Debug.Log(VerifyAndReport());
+                return;
+            }
             var root = BuildInternal();
             if (root == null) throw new Exception("BuildInternal 返回空对象");
 
@@ -91,7 +100,8 @@ public static class CombinationLockBuilder
 
     static GameObject BuildInternal()
     {
-        RemoveExisting();
+        if (GameObject.Find(RootName))
+            throw new InvalidOperationException("同名对象缺少 CombinationLock，请先检查原始面板。");
 
         int uiLayer = LayerMask.NameToLayer("UI");
         if (uiLayer < 0) uiLayer = 5;
@@ -127,7 +137,7 @@ public static class CombinationLockBuilder
         outline.effectDistance = new Vector2(4f, 4f);
 
         // ---- 标题
-        var title = CreateText("TitleText", rootRT, "Enter 3 Num to Unlock", 34f,
+        var title = CreateText("TitleText", rootRT, "Enter 3 digits", 34f,
             new Vector2(560f, 80f), new Vector2(0f, 330f), TextLight, font);
         title.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
         title.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -135,7 +145,7 @@ public static class CombinationLockBuilder
         // ---- 输入显示框
         var inputPanel = CreateImage("InputPanel", rootRT, keySprite, InputBg, Image.Type.Sliced,
             new Vector2(520f, 120f), new Vector2(0f, 205f));
-        var inputText = CreateText("InputText", inputPanel.rectTransform, "Wait Enter Num", 56f,
+        var inputText = CreateText("InputText", inputPanel.rectTransform, "-  -  -", 56f,
             new Vector2(500f, 110f), Vector2.zero, TextLight, font);
         Stretch(inputText.rectTransform, 8f);
 
@@ -229,7 +239,7 @@ public static class CombinationLockBuilder
         Stretch(label.rectTransform);
 
         var col = go.AddComponent<BoxCollider>();
-        col.size = new Vector3(130f, 96f, 10f);
+        col.size = new Vector3(key == 0 ? 414f : 130f, 96f, 10f);
         col.center = new Vector3(0f, 0f, -5f);
 
         var btn = go.AddComponent<XRButtonInteractable>();
@@ -347,22 +357,12 @@ public static class CombinationLockBuilder
 
     // ---------------------------------------------------------------- 清理与自检
 
-    static void RemoveExisting()
+    // 无渲染的批处理不会触发下一帧 Canvas 排版，需要对具体的 Grid 主动刷新。
+    public static void RefreshLayout(Component panel)
     {
-        var found = new List<GameObject>();
-        foreach (var canvas in Resources.FindObjectsOfTypeAll<Canvas>())
-        {
-            if (canvas == null) continue;
-            if (canvas.gameObject.name != RootName) continue;
-            if (EditorUtility.IsPersistent(canvas)) continue;
-            if (canvas.gameObject.scene.IsValid()) found.Add(canvas.gameObject);
-        }
-
-        foreach (var go in found)
-        {
-            Debug.Log("[LockSetup] 移除旧的 " + RootName);
-            UnityEngine.Object.DestroyImmediate(go);
-        }
+        foreach (var grid in panel.GetComponentsInChildren<GridLayoutGroup>())
+            if (grid.isActiveAndEnabled) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)grid.transform);
+        Canvas.ForceUpdateCanvases();
     }
 
     static string VerifyAndReport()
@@ -374,6 +374,7 @@ public static class CombinationLockBuilder
         sb.AppendLine("面板对象: " + (root != null ? "OK" : "缺失"));
         if (root == null) return sb.ToString();
 
+        RefreshLayout(root.transform);
         var canvas = root.GetComponent<Canvas>();
         sb.AppendLine("Canvas 渲染模式: " + (canvas != null ? canvas.renderMode.ToString() : "缺失"));
         sb.AppendLine("TrackedDeviceGraphicRaycaster: " +
@@ -398,7 +399,7 @@ public static class CombinationLockBuilder
         {
             Vector3 toCam = (cam.transform.position - root.transform.position).normalized;
             float dot = Vector3.Dot(root.transform.forward, toCam);
-            sb.AppendLine("面板正面朝向相机: " + (dot > 0f ? "是" : "否（玩家看到的是背面，无法交互）") +
+            sb.AppendLine("面板正面朝向相机: " + (dot < 0f ? "是" : "否（玩家看到的是背面，无法交互）") +
                           "，dot=" + dot.ToString("F2"));
         }
 
