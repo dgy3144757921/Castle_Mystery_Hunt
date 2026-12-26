@@ -49,8 +49,7 @@ public class GameEnding : MonoBehaviour
         elapsed += Time.deltaTime;
         if (!Won && elapsed >= retryDelay) Restart();
         if (!Won || elapsed < 1.5f) return;
-        InputDevices.GetDeviceAtXRNode(XRNode.RightHand).TryGetFeatureValue(CommonUsages.primaryButton, out bool retry);
-        if (retry || Input.GetKeyDown(KeyCode.R)) Restart();
+        if (CastleRig.PrimaryButton(XRNode.RightHand) || Input.GetKeyDown(KeyCode.R)) Restart();
         if (Input.GetKeyDown(KeyCode.Escape))
         {
 #if UNITY_EDITOR

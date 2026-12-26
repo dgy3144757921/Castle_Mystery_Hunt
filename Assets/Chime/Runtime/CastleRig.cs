@@ -6,10 +6,11 @@ using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.XR;
 using UnityEngine.XR.Management;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 using Controller = UnityEngine.InputSystem.XR.XRController;
 
-/// <summary>头显、课堂模拟器与桌面共用同一个角色和碰撞体。移动 XR Origin，绝不改写真机头部姿态。</summary>
+/// <summary>头显、课堂模拟器与桌面共用一个角色。移动 XR Origin，保留真机头部姿态。</summary>
 [DefaultExecutionOrder(-150)]
 [RequireComponent(typeof(XROrigin), typeof(CharacterController))]
 public class CastleRig : MonoBehaviour
@@ -22,14 +23,18 @@ public class CastleRig : MonoBehaviour
     [SerializeField] float walkSpeed = 1.85f;
 
     public bool Desktop { get; private set; }
+    public bool Simulated => deviceSimulator != null;
     public bool JournalOpen { get; private set; }
-    public bool CanLook => Desktop && Cursor.lockState == CursorLockMode.Locked && !JournalOpen;
+    public bool CanLook => Desktop && Cursor.lockState == CursorLockMode.Locked && !JournalOpen && Time.frameCount != capturedAt;
 
     XROrigin origin;
     CharacterController motor;
+    XRDeviceSimulator deviceSimulator;
+    XRBaseInteractor[] interactors;
     Transform head;
-    bool turned, journalPressed;
-    float pitch;
+    bool turned, journalPressed, suspended;
+    float pitch, previousScale;
+    int capturedAt = -1;
 
     void Awake()
     {
@@ -37,77 +42,125 @@ public class CastleRig : MonoBehaviour
         motor = GetComponent<CharacterController>();
         head = origin.Camera.transform;
         var loader = XRGeneralSettings.Instance?.Manager?.activeLoader;
-        bool device = loader != null && !(loader is MockHMDLoader);
-        bool simulated = !device && (useSimulator || Array.IndexOf(Environment.GetCommandLineArgs(), "-simulator") >= 0);
-        Desktop = !device && !simulated;
-        simulator.SetActive(simulated);
+        bool live = loader != null && !(loader is MockHMDLoader);
+        if (!live) ConfigureScreen(loader is MockHMDLoader);
+        simulator.SetActive(Simulated);
         foreach (var hand in hands) hand.SetActive(!Desktop);
+        interactors = GetComponentsInChildren<XRBaseInteractor>();
+        Debug.Log("[古堡寻秘] " + (Desktop ? "桌面模式" : Simulated ? "XR 模拟器" : "OpenXR 头显"));
+    }
+
+    void ConfigureScreen(bool mock)
+    {
+        if (mock) XRGeneralSettings.Instance.Manager.StopSubsystems();
+        origin.enabled = false;
+        origin.Camera.GetUniversalAdditionalCameraData().allowXRRendering = false;
+        head.parent.localPosition = Vector3.up * 1.55f;
+        head.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        var tracking = head.GetComponent<TrackedPoseDriver>();
+        Desktop = !useSimulator && Array.IndexOf(Environment.GetCommandLineArgs(), "-simulator") < 0;
         if (Desktop)
         {
-            if (loader is MockHMDLoader) XRGeneralSettings.Instance.Manager.StopSubsystems();
-            origin.enabled = false;
-            origin.Camera.GetUniversalAdditionalCameraData().allowXRRendering = false;
-            head.GetComponent<TrackedPoseDriver>().enabled = false;
-            head.parent.localPosition = Vector3.up * 1.55f;
-            head.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            tracking.enabled = false;
             SetCursor(true);
+            return;
         }
-        Debug.Log("[古堡寻秘] " + (Desktop ? "桌面模式" : simulated ? "XR 模拟器" : "OpenXR 头显"));
+
+        // 模拟器默认直接平移头部，能穿墙。只让它驱动朝向和手柄，身体仍通过 Move 碰撞。
+        deviceSimulator = simulator.GetComponent<XRDeviceSimulator>();
+        deviceSimulator.keyboardBodyTranslateMultiplier = 0;
+        deviceSimulator.deviceSimulatorUI = null;
+        tracking.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
     }
 
     void Update()
     {
         if (player.InputLocked)
         {
-            JournalOpen = false;
+            SetJournal(false);
+            SuspendHands(true);
+        }
+        else if (Desktop) ReadDesktop();
+        else ReadXR();
+    }
+
+    void ReadDesktop()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (JournalOpen) SetJournal(false);
+            else SetCursor(false);
             return;
         }
-        if (Desktop)
+        if (Input.GetKeyDown(KeyCode.Tab)) SetJournal(!JournalOpen);
+        if (!CanLook)
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                if (JournalOpen) JournalOpen = false;
-                else SetCursor(false);
-                return;
-            }
-            if (Input.GetKeyDown(KeyCode.Tab)) JournalOpen = !JournalOpen;
-            if (Cursor.lockState != CursorLockMode.Locked)
-            {
-                if (Input.GetMouseButtonDown(0)) SetCursor(true);
-                return;
-            }
-            if (JournalOpen) return;
-            transform.Rotate(0, Input.GetAxisRaw("Mouse X") * 2.4f, 0);
-            pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2.2f, -78f, 80f);
-            head.localRotation = Quaternion.Euler(pitch, 0, 0);
-            Move(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")),
-                Input.GetKey(KeyCode.LeftShift) ? 1.6f : 1f);
+            if (!JournalOpen && Input.GetMouseButtonDown(0)) SetCursor(true);
+            return;
         }
-        else
+        transform.Rotate(0, Input.GetAxisRaw("Mouse X") * 2.4f, 0);
+        pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * 2.2f, -78f, 80f);
+        head.localRotation = Quaternion.Euler(pitch, 0, 0);
+        Move(KeyboardAxis(), Input.GetKey(KeyCode.LeftShift) ? 1.6f : 1f);
+    }
+
+    Vector2 KeyboardAxis() => new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+
+    public static bool PrimaryButton(XRNode node)
+    {
+        var controller = node == XRNode.LeftHand ? Controller.leftHand : Controller.rightHand;
+        if (controller is XRSimulatedController simulated) return simulated.primaryButton.isPressed;
+        var device = InputDevices.GetDeviceAtXRNode(node);
+        if (!device.TryGetFeatureValue(CommonUsages.primaryButton, out bool pressed))
+            device.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out pressed);
+        return pressed;
+    }
+
+    void ReadXR()
+    {
+        var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+        var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        bool pressed = PrimaryButton(XRNode.LeftHand);
+        left.TryGetFeatureValue(CommonUsages.primary2DAxis, out var move);
+        right.TryGetFeatureValue(CommonUsages.primary2DAxis, out var turn);
+        if (Controller.leftHand is XRSimulatedController simLeft)
+            move = simLeft.primary2DAxis.ReadValue();
+        if (Controller.rightHand is XRSimulatedController simRight)
+            turn = simRight.primary2DAxis.ReadValue();
+        if (Simulated && deviceSimulator.manipulatingFPS)
         {
-            var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-            var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-            left.TryGetFeatureValue(CommonUsages.primaryButton, out bool pressed);
-            left.TryGetFeatureValue(CommonUsages.primary2DAxis, out var move);
-            right.TryGetFeatureValue(CommonUsages.primary2DAxis, out var turn);
-            if (Controller.leftHand is XRSimulatedController simLeft)
-            {
-                move = simLeft.primary2DAxis.ReadValue();
-                pressed = simLeft.primaryButton.isPressed;
-            }
-            if (Controller.rightHand is XRSimulatedController simRight)
-                turn = simRight.primary2DAxis.ReadValue();
-            if (pressed && !journalPressed) JournalOpen = !JournalOpen;
-            journalPressed = pressed;
-            if (JournalOpen) return;
-            if (!turned && Mathf.Abs(turn.x) > 0.72f)
-            {
-                origin.RotateAroundCameraUsingOriginUp(30 * Mathf.Sign(turn.x));
-                turned = true;
-            }
-            if (Mathf.Abs(turn.x) < 0.3f) turned = false;
-            Move(move, 0.85f);
+            move = KeyboardAxis();
+            turn = Vector2.zero;
         }
+        if ((pressed && !journalPressed) || (Simulated && Input.GetKeyDown(KeyCode.Tab)))
+            SetJournal(!JournalOpen);
+        journalPressed = pressed;
+        if (JournalOpen) return;
+        if (!turned && Mathf.Abs(turn.x) > 0.72f)
+        {
+            origin.RotateAroundCameraUsingOriginUp(30 * Mathf.Sign(turn.x));
+            turned = true;
+        }
+        if (Mathf.Abs(turn.x) < 0.3f) turned = false;
+        Move(move, 0.85f);
+    }
+
+    void SetJournal(bool open)
+    {
+        if (open == JournalOpen) return;
+        JournalOpen = open;
+        if (open) previousScale = Time.timeScale;
+        Time.timeScale = open ? 0f : previousScale;
+        SuspendHands(open || player.InputLocked);
+    }
+
+    // 手记期间保留头部和手柄追踪，停止射线停留输入、抓取和受伤。
+    void SuspendHands(bool pause)
+    {
+        if (pause == suspended) return;
+        suspended = pause;
+        foreach (var hand in interactors)
+            if (hand) hand.enabled = !pause;
     }
 
     void Move(Vector2 input, float scale)
@@ -119,7 +172,6 @@ public class CastleRig : MonoBehaviour
         motor.Move((motion - Vector3.up * 2f) * Mathf.Min(Time.deltaTime, 0.05f));
     }
 
-    // 随实物头显在房间中的水平偏移更新脚底。俯身、抬头均不再改变拾取与受击范围。
     void LateUpdate()
     {
         Vector3 feet = transform.InverseTransformPoint(head.position);
@@ -132,15 +184,17 @@ public class CastleRig : MonoBehaviour
         }
     }
 
-    static void SetCursor(bool capture)
+    void SetCursor(bool capture)
     {
         if (Application.isBatchMode) return;
         Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !capture;
+        if (capture) capturedAt = Time.frameCount;
     }
 
     void OnDisable()
     {
+        SetJournal(false);
         if (Desktop) SetCursor(false);
     }
 }
