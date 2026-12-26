@@ -39369,6 +39369,7 @@ MonoBehaviour:
   alertBar: {fileID: 1829222846}
   damage: {fileID: 399832455}
   reticle: {fileID: 1606857758}
+  endingShade: {fileID: 588821396}
   normal: {fileID: 2800000, guid: 5ae5364600647734ead1355c15fc81c5, type: 3}
   active: {fileID: 2800000, guid: f529ec32b1bbd8545ad65ee109aaccd3, type: 3}
   toast: {fileID: 1611186318}

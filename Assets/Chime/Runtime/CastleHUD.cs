@@ -18,7 +18,7 @@ public sealed class CastleHUD : MonoBehaviour
     [SerializeField] GameObject status;
     [SerializeField] Text health, coins, chapter, objective, prompt, message, mapHint;
     [SerializeField] RectTransform healthBar, alertBar;
-    [SerializeField] RawImage damage, reticle;
+    [SerializeField] RawImage damage, reticle, endingShade;
     [SerializeField] Texture normal, active;
     [SerializeField] CanvasGroup toast, finale;
     [SerializeField] Text outcome, afterword, replay;
@@ -72,13 +72,28 @@ public sealed class CastleHUD : MonoBehaviour
         GetComponent<CanvasScaler>().enabled = false;
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = head.GetComponent<Camera>();
-        var rect = (RectTransform)transform;
-        rect.SetParent(head, false);
-        rect.sizeDelta = new Vector2(1920, 1080);
-        rect.localPosition = Vector3.forward * 1.65f;
-        rect.localRotation = Quaternion.identity;
-        rect.localScale = Vector3.one * .0011f;
+        // 给开场铭牌和锁盘留出视野中央，操作提示放在下方。
+        ((RectTransform)transform).sizeDelta = new Vector2(1840, 1520);
+        prompt.transform.parent.localScale = Vector3.one * 1.18f;
+        // 扩大遮罩，避免双眼视野边缘出现矩形色块。手记和结局的正文保持居中。
+        damage.rectTransform.localScale = Vector3.one * 2.55f;
+        var padding = new Vector2(1920, 1820);
+        ((RectTransform)journal.transform).sizeDelta = padding;
+        ((RectTransform)finale.transform).sizeDelta = padding;
+        finale.transform.localScale = Vector3.one * 1.28f;
+        // 在标题下方加深遮罩。即使转头面向光源也能读清字幕。
+        endingShade.uvRect = new Rect(0, -1.62f, 1f, 4.2f);
+        PlaceVisor(false);
         foreach (var item in GetComponentsInChildren<Graphic>(true)) item.material = stereoOverlay;
+    }
+
+    // 行走时状态栏跟随头部。翻开手记后让书页停在原处，可以转头或靠近阅读。
+    void PlaceVisor(bool reading)
+    {
+        transform.SetParent(head, false);
+        transform.SetLocalPositionAndRotation(Vector3.forward * 1.65f, Quaternion.identity);
+        transform.localScale = Vector3.one * (reading ? .00168f : .00132f);
+        if (reading) transform.SetParent(rig.transform, true);
     }
 
     void LateUpdate()
@@ -91,6 +106,7 @@ public sealed class CastleHUD : MonoBehaviour
         }
         if (rig.JournalOpen != journal.gameObject.activeSelf)
         {
+            if (VR) PlaceVisor(rig.JournalOpen);
             if (rig.JournalOpen) journal.Show(visited);
             else journal.gameObject.SetActive(false);
         }

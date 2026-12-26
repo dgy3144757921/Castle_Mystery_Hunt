@@ -33,6 +33,7 @@ public class CastleRig : MonoBehaviour
     CharacterController motor;
     XRDeviceSimulator deviceSimulator;
     XRBaseInteractor[] interactors;
+    XRInteractorLineVisual leftRay, rightRay;
     Transform head;
     bool turned, journalPressed, suspended;
     float pitch, previousScale;
@@ -49,6 +50,11 @@ public class CastleRig : MonoBehaviour
         simulator.SetActive(Simulated);
         foreach (var hand in hands) hand.SetActive(!Desktop);
         interactors = GetComponentsInChildren<XRBaseInteractor>();
+        if (live)
+        {
+            leftRay = hands[0].GetComponentInChildren<XRInteractorLineVisual>();
+            rightRay = hands[1].GetComponentInChildren<XRInteractorLineVisual>();
+        }
         Debug.Log("[古堡寻秘] " + (Desktop ? "桌面模式" : Simulated ? "XR 模拟器" : "OpenXR 头显"));
     }
 
@@ -138,6 +144,16 @@ public class CastleRig : MonoBehaviour
         Move(move, 0.85f);
     }
 
+    // 手柄离线时射线会从眼前原点射出。仅隐藏线条，保留追踪和抓取状态。
+    void UpdateRay(XRInteractorLineVisual ray, XRNode node)
+    {
+        if (!ray) return;
+        var device = InputDevices.GetDeviceAtXRNode(node);
+        bool tracked = device.isValid && (!device.TryGetFeatureValue(CommonUsages.isTracked, out bool active) || active);
+        bool visible = tracked && !suspended;
+        if (ray.enabled != visible) ray.enabled = visible;
+    }
+
     Vector2 Stick(XRNode node)
     {
         if (Simulated)
@@ -182,6 +198,11 @@ public class CastleRig : MonoBehaviour
 
     void LateUpdate()
     {
+        if (!Desktop && !Simulated)
+        {
+            UpdateRay(leftRay, XRNode.LeftHand);
+            UpdateRay(rightRay, XRNode.RightHand);
+        }
         Vector3 feet = transform.InverseTransformPoint(head.position);
         feet.y = 0;
         player.transform.localPosition = feet;
