@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>古堡寻秘 · 第十三响 | 作品导览</title>
+  <meta name="theme-color" content="#071521">
+  <link rel="icon" href="预览/mark.svg">
+  <link rel="stylesheet" href="预览/导览.css">
+  <script defer src="预览/导览.js"></script>
+</head>
+<body id="top">
+<header class="wrap">
+  <a class="skip" href="#title">跳到作品</a>
+  <a class="seal" href="#top">
+    <img src="预览/mark.svg" alt="" width="44" height="44">
+    <span>虚拟现实技术 <small>课程设计 · 2026</small></span>
+  </a>
+  <nav aria-label="作品导览">
+    <a href="#film">实录</a><a href="#compare">对比</a><a href="#album">场景</a><a href="#files">展板与报告</a>
+  </nav>
+</header>
+<main>
+  <div class="cover">
+    <img class="hall" src="预览/lane.jpg" fetchpriority="high" width="2560" height="1440" alt="拱顶下的古堡西廊，石像鬼注视着通往双画廊的路。">
+    <div class="wrap cover-inner">
+      <div>
+        <p class="eyebrow" lang="en">THE THIRTEENTH CHIME</p>
+        <h1 id="title" tabindex="-1">古堡寻秘<span>第十三响</span></h1>
+        <p class="lead">火烧到桥头的那晚，守钟人借走了最后一分钟。<br>今夜，你替师父把钟拨回清晨。</p>
+        <div class="actions">
+          <a class="play" href="#film"><svg width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><path fill="currentColor" d="M1 1 12 7.5 1 14z"/></svg>观看实录 <span>03:32</span></a>
+          <a href="#compare">开场前后对比 <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <p class="credit">广东工业大学 · 艺术与设计学院 <span>邓广毅　杨创沛　邓广政　阮子耀　刘广鸿</span></p>
+    </div>
+  </div>
+  <section class="wrap" id="film">
+    <p class="eyebrow" lang="en">01 &nbsp; / &nbsp; PLAYTHROUGH</p>
+    <h2>从午夜走到天亮</h2>
+    <p class="intro">前半段在 Windows 里从起点连续走到终门。后半段用 XR 设备模拟器分段展示抓取、输入和拉门。路线与输入由测试脚本驱动，未连接实体头显。</p>
+    <div class="cinema">
+      <video id="recording" controls playsinline loading="lazy" preload="none" width="1920" height="1080"
+        aria-label="古堡寻秘通关与模拟手柄演示" aria-details="transcript"
+        src="../Builds/Media/古堡寻秘·第十三响-录屏.mp4" poster="预览/gate.jpg">
+        <track id="subtitles" kind="captions" srclang="zh-CN" label="中文 · 画面与音效">
+        <a href="../Builds/Media/古堡寻秘·第十三响-录屏.mp4">直接打开 MP4</a>
+      </video>
+      <ol class="chapters" aria-label="实录章节">
+        <li><button type="button" data-at="0" aria-current="true"><span>00:00</span>守钟人的留言</button></li>
+        <li><button type="button" data-at="14.5"><span>00:14</span>日月归位</button></li>
+        <li><button type="button" data-at="33.3"><span>00:33</span>密室的三件证物</button></li>
+        <li><button type="button" data-at="54.55"><span>00:54</span>手记与五枚金币</button></li>
+        <li><button type="button" data-at="122.4"><span>02:02</span>长桥之夜</button></li>
+        <li><button type="button" data-at="130"><span>02:10</span>终门与晨光</button></li>
+        <li><button type="button" data-at="154.55"><span>02:34</span>XR 手柄演示</button></li>
+        <li><button type="button" data-at="192.5"><span>03:12</span>素材与制作说明</button></li>
+      </ol>
+    </div>
+    <p id="player-note" role="status"></p>
+    <div class="toolbar">
+      <a href="../Builds/Media/古堡寻秘·第十三响-录屏.mp4">直接打开 MP4</a>
+      <a href="../Builds/Media/古堡寻秘·第十三响-录屏.srt" download>另存中文字幕</a>
+    </div>
+    <details id="transcript">
+      <summary>阅读画面与音效文字稿</summary>
+      <ol>
+        <li data-start="00:00:00.000" data-end="00:00:03.250"><time>00:00</time><span>［风声与木板的吱呀声］《古堡寻秘 · 第十三响》，Windows 桌面实景。</span></li>
+        <li data-start="00:00:03.250" data-end="00:00:07.450"><time>00:03</time><span>守钟人的铭牌写着“学徒，火起那晚，我把钟停在午夜。”</span></li>
+        <li data-start="00:00:07.500" data-end="00:00:11.650"><time>00:07</time><span>［脚步声］向左转，石像鬼的视线扫过月光下的红毯。</span></li>
+        <li data-start="00:00:11.700" data-end="00:00:16.800"><time>00:11</time><span>绕过守卫，古堡西廊尽头有两幅画和两个空框。</span></li>
+        <li data-start="00:00:17.150" data-end="00:00:20.500"><time>00:17</time><span>拿起《初阳》，将画挂到有太阳纹样的框里。</span></li>
+        <li data-start="00:00:21.100" data-end="00:00:23.900"><time>00:21</time><span>拿起《暮月》，对准右侧月纹框。</span></li>
+        <li data-start="00:00:23.950" data-end="00:00:27.050"><time>00:23</time><span>［金属锁舌弹响］两幅画都已归位。</span></li>
+        <li data-start="00:00:27.100" data-end="00:00:28.700"><time>00:27</time><span>拉开密室双扇门。</span></li>
+        <li data-start="00:00:28.730" data-end="00:00:33.250"><time>00:28</time><span>［金币轻响］“第十二声一响，城门就会合拢。”</span></li>
+        <li data-start="00:00:33.300" data-end="00:00:36.600"><time>00:33</time><span>走近密室长桌。桌上的序号标出了读数顺序。</span></li>
+        <li data-start="00:00:36.650" data-end="00:00:39.480"><time>00:36</time><span>第一件是烛台，数出三根烛枝。</span></li>
+        <li data-start="00:00:39.530" data-end="00:00:42.550"><time>00:39</time><span>第二件是椅子，数出四条腿。</span></li>
+        <li data-start="00:00:42.600" data-end="00:00:45.900"><time>00:42</time><span>第三件是悬空的水晶球。底下没有支脚，取零。</span></li>
+        <li data-start="00:00:45.950" data-end="00:00:50.600"><time>00:45</time><span>身后的画里，火烧到桥头，逃难的人仍在过桥。</span></li>
+        <li data-start="00:00:50.650" data-end="00:00:54.450"><time>00:50</time><span>［脚步声］沿着长桌返回西廊。</span></li>
+        <li data-start="00:00:54.550" data-end="00:00:58.550"><time>00:54</time><span>翻开守钟人的手记。金色标记代表剩下的金币。</span></li>
+        <li data-start="00:00:58.600" data-end="00:01:04.550"><time>00:58</time><span>［脚步变快］沿长廊前进，警戒条亮起。</span></li>
+        <li data-start="00:01:04.650" data-end="00:01:09.600"><time>01:04</time><span>生命减至 75。［金币轻响］“火逼到桥头时，桥上还有人。”</span></li>
+        <li data-start="00:01:10.000" data-end="00:01:16.500"><time>01:10</time><span>戴着单片镜的守卫在巡逻。绕过拐角向南走。</span></li>
+        <li data-start="00:01:16.550" data-end="00:01:22.020"><time>01:16</time><span>［脚步声］穿过长廊，在柜子旁找到第三枚刻时金币。</span></li>
+        <li data-start="00:01:22.060" data-end="00:01:25.870"><time>01:22</time><span>［金币轻响］“我拔掉擒纵轮，借走了最后一分钟。”</span></li>
+        <li data-start="00:01:25.980" data-end="00:01:28.100"><time>01:25</time><span>再次被守卫发现，生命只剩 50。</span></li>
+        <li data-start="00:01:28.160" data-end="00:01:31.600"><time>01:28</time><span>［清脆的金属声］拾取绿十字徽章，生命回到 100。</span></li>
+        <li data-start="00:01:31.750" data-end="00:01:36.600"><time>01:31</time><span>从右侧锁盘旁经过，绕到宴会厅。</span></li>
+        <li data-start="00:01:36.650" data-end="00:01:42.200"><time>01:36</time><span>沿长桌外侧转入东翼，在卧房里寻找第四枚金币。</span></li>
+        <li data-start="00:01:42.250" data-end="00:01:45.950"><time>01:42</time><span>守卫再次发现学徒。生命降至 50。</span></li>
+        <li data-start="00:01:46.000" data-end="00:01:50.700"><time>01:46</time><span>［金币轻响］“那群守卫一直在替我守着城门。”</span></li>
+        <li data-start="00:01:50.750" data-end="00:01:56.550"><time>01:50</time><span>［脚步声］穿过宴会厅，沿原路返回北面的终门。</span></li>
+        <li data-start="00:01:56.600" data-end="00:02:00.370"><time>01:56</time><span>最后一枚金币悬在黄铜门环前方。</span></li>
+        <li data-start="00:02:00.430" data-end="00:02:04.400"><time>02:00</time><span>［金币轻响］“学徒，最后跑过桥的那个人，是你。”</span></li>
+        <li data-start="00:02:04.450" data-end="00:02:09.720"><time>02:04</time><span>手记里《长桥之夜》的五段回忆已经集齐。</span></li>
+        <li data-start="00:02:09.820" data-end="00:02:13.030"><time>02:09</time><span>合上手记，对准终门右侧锁盘。</span></li>
+        <li data-start="00:02:13.050" data-end="00:02:15.800"><time>02:13</time><span>［三声按键音，随后是锁舌声］三、四、零。口令正确。</span></li>
+        <li data-start="00:02:15.850" data-end="00:02:19.750"><time>02:15</time><span>双画、口令和五枚金币都已齐备。转身找门环。</span></li>
+        <li data-start="00:02:19.800" data-end="00:02:24.150"><time>02:19</time><span>［脚步声］双扇门打开，学徒走向晨光。</span></li>
+        <li data-start="00:02:24.200" data-end="00:02:29.200"><time>02:24</time><span>［钟声响起］第十三响。</span></li>
+        <li data-start="00:02:29.250" data-end="00:02:34.250"><time>02:29</time><span>钟声越过长桥。守卫放下了灯，师父终于看见了清晨。</span></li>
+        <li data-start="00:02:34.550" data-end="00:02:39.950"><time>02:34</time><span>转入 XR 设备模拟器。测试脚本驱动手柄轨迹与输入。</span></li>
+        <li data-start="00:02:40.120" data-end="00:02:45.260"><time>02:40</time><span>右手射线瞄准《初阳》，握住画作，移到对应的空框前松开。</span></li>
+        <li data-start="00:02:45.300" data-end="00:02:50.250"><time>02:45</time><span>将第二幅画放回月纹框。［锁舌弹响］</span></li>
+        <li data-start="00:02:50.300" data-end="00:02:56.480"><time>02:50</time><span>握住黄铜门环向身前拉，密室门沿铰链打开。</span></li>
+        <li data-start="00:02:56.700" data-end="00:03:02.300"><time>02:56</time><span>［三声按键音，锁舌弹响］模拟手柄扣动扳机，依次输入三、四、零。</span></li>
+        <li data-start="00:03:02.550" data-end="00:03:07.900"><time>03:02</time><span>从左侧门环开始，逐扇拉开终门。</span></li>
+        <li data-start="00:03:07.950" data-end="00:03:12.300"><time>03:07</time><span>两扇门都打开了，露台尽头亮起晨光。</span></li>
+        <li data-start="00:03:12.600" data-end="00:03:16.950"><time>03:12</time><span>素材说明。沿用原工程、Unity 3D Beginner 部分资源及 XR 交互示例。</span></li>
+        <li data-start="00:03:17.000" data-end="00:03:21.550"><time>03:17</time><span>两幅画和晨景由 AI 生成。金币、门闩和钟声来自 Sound。</span></li>
+        <li data-start="00:03:21.600" data-end="00:03:25.550"><time>03:21</time><span>Codex 辅助剧情、编程、美术与排版。画面来自脚本录制，未接实体头显。</span></li>
+        <li data-start="00:03:25.750" data-end="00:03:31.560"><time>03:25</time><span>［钟声渐远］邓广毅、杨创沛、邓广政、阮子耀、刘广鸿。广东工业大学艺术与设计学院。</span></li>
+      </ol>
+    </details>
+  </section>
+  <section id="compare" class="wrap">
+    <p class="eyebrow" lang="en">02 &nbsp; / &nbsp; BEFORE &amp; AFTER</p>
+    <h2>同一座古堡，两次入场</h2>
+    <p class="intro">保留原关卡的房间、碰撞与巡逻路线。封上敞开的屋顶，给走廊加上肋拱、藻井和月光。开场只交代第一步，剩下的线索留在机关旁。</p>
+    <figure>
+      <div class="compare">
+        <img loading="lazy" src="预览/after.jpg" width="1920" height="1080" alt="新版有连续的天花板、吊灯和地毯，眼前的黄铜铭牌讲述开场并列出五位成员。">
+        <img loading="lazy" class="old" src="预览/before.jpg" width="1280" height="720" alt="初版开场能看到裸露的天空、未铺完的地面和远处的小字提示牌。">
+        <span class="divider" aria-hidden="true"><b>↔</b></span>
+        <input id="split" type="range" min="0" max="100" step="1" value="26" aria-describedby="split-help">
+      </div>
+      <figcaption>
+        <button type="button" data-split="100">看初版</button>
+        <span><label for="split">开场对比</label><small id="split-help">拖动分界线或用左右方向键调节</small></span>
+        <button type="button" data-split="0">看新版</button>
+      </figcaption>
+    </figure>
+  </section>
+  <section id="album" class="wrap">
+    <p class="eyebrow" lang="en">03 &nbsp; / &nbsp; FIELD NOTES</p>
+    <h2>守钟人的手记</h2>
+    <div class="plates">
+      <figure id="plate">
+        <a href="预览/gallery.jpg" aria-label="打开当前游戏截图原图">
+          <img loading="lazy" width="1920" height="1080" src="预览/gallery.jpg" alt="两张画架隔着金币相对而立，墙上的空框分别绘有太阳和月亮。">
+        </a>
+      </figure>
+      <div class="notes">
+        <div aria-live="polite" aria-atomic="true">
+          <p class="counter"><span>01</span> / 11</p>
+          <h3>把一天挂回墙上</h3>
+          <p class="copy">《初阳》和《暮月》对应门两侧的日纹与月纹。把画移近正确的插槽再松手，两幅都挂好，门环才会解锁。</p>
+        </div>
+        <div class="turn">
+          <button type="button" id="previous" aria-label="上一张游戏截图">←</button>
+          <button type="button" id="next" aria-label="下一张游戏截图">→</button>
+        </div>
+      </div>
+    </div>
+    <div class="thumbs" role="group" aria-label="按标题选取游戏截图">
+      <button type="button" data-copy="《初阳》和《暮月》对应门两侧的日纹与月纹。把画移近正确的插槽再松手，两幅都挂好，门环才会解锁。" data-alt="两张画架隔着金币相对而立，墙上的空框分别绘有太阳和月亮。" aria-pressed="true" aria-label="01 把一天挂回墙上"><img loading="lazy" width="192" height="108" src="预览/gallery.jpg" alt=""></button>
+      <button type="button" data-copy="师父停下了钟，守卫也困在了那一分钟。脚下的警戒区和视线同时给出预警。及时躲到遮挡物后，就能避开伤害。" data-alt="佩戴黄铜单片镜和十三号帽徽的巡夜幽灵。" aria-pressed="false" aria-label="02 谁还在守夜"><img loading="lazy" width="192" height="108" src="预览/guard.jpg" alt=""></button>
+      <button type="button" data-copy="按罗马数字的顺序，观察烛枝、椅脚和水晶球的支脚。最后一件证物需要换个角度看。" data-alt="密室红毯长桌上有烛台、椅子与水晶球，三块小铜牌标出顺序。" aria-pressed="false" aria-label="03 数清桌上的三个数字"><img loading="lazy" width="192" height="108" src="预览/table.jpg" alt=""></button>
+      <button type="button" data-copy="星图随着观察角度改变，球体与金色圆台之间留了一道空隙。绕到侧面，就知道最后一位数字为什么是零。" data-alt="水晶球悬在空中，圆环和星点围绕它，底座没有与球相连。" aria-pressed="false" aria-label="04 在球体下方找答案"><img loading="lazy" width="192" height="108" src="预览/glass.jpg" alt=""></button>
+      <button type="button" data-copy="每找回一枚刻时金币，就解开一段留言。最后一句解释了为什么学徒必须亲自走过这道门。" data-alt="金色徽章悬浮在一圈投光之上，中央是八角星。" aria-pressed="false" aria-label="05 金币藏着师父的话"><img loading="lazy" width="192" height="108" src="预览/time.jpg" alt=""></button>
+      <button type="button" data-copy="按 Tab 或左手主键暂停。青色指针标出位置与朝向，金色和绿色图标显示仍可拾取的金币与疗愈徽章。" data-alt="手记左侧是关卡平面图与实时标记，右侧是双画、金币和口令进度。" aria-pressed="false" aria-label="06 沿着手记找路"><img loading="lazy" width="192" height="108" src="预览/map.jpg" alt=""></button>
+      <button type="button" data-copy="按 F 或右手主键翻页。五次拾取得到的回忆汇成一封完整的信，画里的长桥也再次出现。" data-alt="手记中的长桥剪影旁列出五段回忆。" aria-pressed="false" aria-label="07 重读长桥之夜"><img loading="lazy" width="192" height="108" src="预览/memory.jpg" alt=""></button>
+      <button type="button" data-copy="模拟器中按 Y 选择右手，射线对准画作后按住 G。保持握持，移动到正确的空框再松开。" data-alt="模拟右手发出的细射线正指向黄铜画框里的《初阳》。" aria-pressed="false" aria-label="08 用手柄拿起画作"><img loading="lazy" width="192" height="108" src="预览/simulator.jpg" alt=""></button>
+      <button type="button" data-copy="射线悬停只高亮数字，扣一次扳机才输入一位。三位输错后可以重试，输对后可以先回去找缺少的金币。" data-alt="模拟右手对准密码盘的 3 号键，显示窗已经记录一位。" aria-pressed="false" aria-label="09 用扳机输入口令"><img loading="lazy" width="192" height="108" src="预览/lock.jpg" alt=""></button>
+      <button type="button" data-copy="手握铜环，让门扇绕铰链转动。口令正确还不算通关，玩家要亲手开门，跨过门槛。" data-alt="两扇木门已经打开，画面两边可见模拟手柄和门环。" aria-pressed="false" aria-label="10 把门拉向自己"><img loading="lazy" width="192" height="108" src="预览/gate.jpg" alt=""></button>
+      <button type="button" data-copy="第十三声钟响时，守卫终于可以放下灯，师父也见到了清晨。结局字幕出现后按 R 或右手主键，可再次启程。" data-alt="终局字幕叠在金色的晨景上，左侧和右侧的月蓝色灯窗仍在发光。" aria-pressed="false" aria-label="11 钟声越过长桥"><img loading="lazy" width="192" height="108" src="预览/sunrise.jpg" alt=""></button>
+    </div>
+  </section>
+  <section id="files" class="wrap">
+    <p class="eyebrow" lang="en">04 &nbsp; / &nbsp; EXHIBITION</p>
+    <h2>一边是午夜，一边是清晨</h2>
+    <div class="library">
+      <a class="poster" href="预览/boards.jpg">
+        <img loading="lazy" src="预览/boards.jpg" width="1440" height="1280" alt="打开双联展板预览。两幅画在展板接缝处拼合成一轮钟盘，左边讲空间，右边讲机关。">
+      </a>
+      <div class="links">
+        <h3>双联展板</h3>
+        <p>每张 90 × 160 厘米。按 PDF 原尺寸印刷，左蓝右金并排悬挂。</p>
+        <div><a href="展板/01-古堡寻秘-午夜与空间.pdf">01　午夜与空间</a><a href="https://www.figma.com/design/LIrAfJhrKbE9Yy2eyayUfs/Untitled?node-id=36-3480">Figma 01 ↗</a></div>
+        <div><a href="展板/02-第十三响-破晓与机关.pdf">02　破晓与机关</a><a href="https://www.figma.com/design/LIrAfJhrKbE9Yy2eyayUfs/Untitled?node-id=36-3486">Figma 02 ↗</a></div>
+        <h3>设计说明</h3>
+        <p>六页 A4 报告，附课程评分表。组号、五人学号及两项分工留空，填完 Word 后请重新导出打印稿。</p>
+        <div><a href="报告/设计说明.docx">可编辑 Word</a><a href="报告/设计说明.pdf">PDF 校样</a><a href="https://www.figma.com/design/LIrAfJhrKbE9Yy2eyayUfs/Untitled?node-id=42-3487">Figma 报告 ↗</a></div>
+        <h3>美术源文件</h3>
+        <p>50 组网格，49 份矢量图，3 个着色器。图录列出 Blender 陈列场景和网格编号。</p>
+        <div><a href="美术源文件/钟楼美术图录.pdf">打开钟楼美术图录</a><a href="美术源文件/古堡寻秘·第十三响-美术资产.zip">美术包 ZIP</a></div>
+      </div>
+    </div>
+    <figure class="artbook">
+      <a href="美术源文件/钟楼美术图录.pdf">
+        <img loading="lazy" src="预览/exhibition.jpg" alt="打开钟楼美术图录。八件展品包括长桥立景、钟盘、吊灯、铭牌背饰、门环、刻时币、疗愈徽章和单片镜。" width="1920" height="1080">
+      </a>
+      <figcaption>Blender 展台渲染　/　八件游戏道具按展台比例陈列</figcaption>
+    </figure>
+  </section>
+  <section class="wrap launch">
+    <img class="dial" src="预览/dial.svg" width="1024" height="1024" loading="lazy" alt="">
+    <div>
+      <p class="eyebrow" lang="en">05 &nbsp; / &nbsp; WINDOWS · OPENXR</p>
+      <h2>走进西廊</h2>
+      <p>解压整个运行包，双击 <code>CastleMysteryHunt.exe</code>。<br>没有头显时用 WASD 移动、E 交互，Tab 打开手记。<br>课堂演示可用同目录的“课堂模拟器.cmd”。</p>
+      <div class="actions">
+        <a class="play" href="../Builds/古堡寻秘·第十三响-Windows-x64.zip">Windows x64 运行包</a>
+        <a href="../Builds/ThirteenthChime/操作说明.txt">操作说明</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <p>作品沿用小组原工程、Unity 3D Beginner 的部分模型与声音及 XRI 示例资源。Codex 辅助设计、剧情、编程和排版。两幅画心和晨光远景由 AI 生成，金币、锁舌和钟声由 Sound 生成。</p>
+  <a href="#top">返回页首 ↑</a>
+</footer>
+</body>
+</html>
