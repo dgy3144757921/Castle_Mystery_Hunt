@@ -17,7 +17,7 @@ public sealed class CastleHUD : MonoBehaviour
     [Header("探索")]
     [SerializeField] GameObject status;
     [SerializeField] Text health, coins, chapter, objective, prompt, message, mapHint;
-    [SerializeField] RectTransform healthBar;
+    [SerializeField] RectTransform healthBar, alertBar;
     [SerializeField] RawImage damage, reticle;
     [SerializeField] Texture normal, active;
     [SerializeField] CanvasGroup toast, finale;
@@ -114,6 +114,10 @@ public sealed class CastleHUD : MonoBehaviour
         if (!visited && head.position.x < -19.6f) visited = true;
         ShowTask();
         ShowPrompt(explore);
+        float alert = player.Alert;
+        var alarm = alertBar.parent.gameObject;
+        if (alarm.activeSelf != (alert > 0)) alarm.SetActive(alert > 0);
+        if (alert > 0) alertBar.sizeDelta = new Vector2(290 * alert, 6);
         toast.alpha = Mathf.Clamp01((toastUntil - Time.time) * 2.4f);
         damage.enabled = Time.time < hurtUntil;
         if (damage.enabled) damage.color = new Color(.84f, .04f, .09f, (hurtUntil - Time.time) * .61f);

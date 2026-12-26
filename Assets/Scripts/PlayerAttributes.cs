@@ -6,6 +6,10 @@ public class PlayerAttributes : MonoBehaviour
     public float hp = 100f;
     public float maxHp = 100f;
     public int coin;
+    [SerializeField, Min(0.1f)] float warningTime = .62f;
+    float lastSeen = -1f, nextHit, exposure;
+
+    public float Alert => Time.fixedTime - lastSeen <= .08f ? exposure : 0f;
 
     public bool IsAlive => hp > 0f;
     public bool InputLocked { get; set; }
@@ -28,6 +32,20 @@ public class PlayerAttributes : MonoBehaviour
 
     public void Hurt(float damage) => ChangeHealth(-Mathf.Max(0f, damage));
     public void AddHp(float med) => ChangeHealth(Mathf.Max(0f, med));
+
+    // 同一物理帧只累计一次。脱离视线即清零，多名守卫共用受击间隔。
+    public void InSight(float damage, float interval)
+    {
+        float now = Time.fixedTime;
+        if (InputLocked || !IsAlive || now < nextHit || now == lastSeen) return;
+        if (now - lastSeen > .08f) exposure = 0f;
+        lastSeen = now;
+        exposure += Time.fixedDeltaTime / warningTime;
+        if (exposure < 1f) return;
+        exposure = 0f;
+        nextHit = now + Mathf.Max(Time.fixedDeltaTime, interval);
+        Hurt(damage);
+    }
 
     void ChangeHealth(float delta)
     {
