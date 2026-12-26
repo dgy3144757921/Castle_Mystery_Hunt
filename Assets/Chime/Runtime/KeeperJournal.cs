@@ -49,19 +49,32 @@ public sealed class KeeperJournal : MonoBehaviour
         }
         string code = gate.IsCodeEntered ? "已核对" : "待核对";
         seals.text = $"双画  {gallery.SeatedCount} / 2     金币  {player.coin / 100} / 5     口令{code}";
-        clue.text = gate.IsUnlocked ? "钟楼的门环亮了。\n穿过终门，替我敲响第十三声。" :
-            !gallery.IsUnlocked ? "沿西廊抵达双画廊。\n把初阳和暮月挂回同纹的空框。\n两幅都挂好，再拉开门环。" :
-            !inChamber && !gate.IsCodeEntered ? "双画已归位，打开画廊的门。\n密室的长桌藏着终门口令。" :
-            !gate.IsCodeEntered ? "从近到远数烛枝、椅脚、球的支脚。\n每件取一位，悬空也算一位。\n到北面终门右侧的锁盘输入。" :
-            "口令已核对。收齐五枚刻时金币，\n在北面终门拉开门环。";
+        clue.text = NextClue(inChamber);
         note.text = Latest;
         rightWasDown = CastleRig.PrimaryButton(XRNode.RightHand);
         ShowMemories(false);
-        close.text = rig.Desktop || rig.Simulated ? "TAB    收起手记" : "左手主键    收起手记";
-        keys.text = rig.Desktop ? "WASD  移动      Shift  快走      鼠标  环视      E / 左键  交互      Q / 右键  放回画作      退格  清空口令" :
-            rig.Simulated ? "U  身体    WASD  移动    T  左手    Y  右手    G  握持    左键  扳机    R  切换平移与旋转    滚轮  远近" :
-            "左摇杆  移动       右摇杆  转向       握把  抓画或拉门环       松开  挂画       扳机  输入数字";
         UpdateCompass();
+    }
+
+    // 只在第一次展开时设置操作说明。玩家的输入模式在同一局中不会改变。
+    void Awake()
+    {
+        close.text = rig.Desktop || rig.Simulated ? "TAB    收起手记" : "左手主键    收起手记";
+        if (rig.Desktop)
+            keys.text = "WASD  移动      Shift  快走      鼠标  环视      E / 左键  交互      Q / 右键  放回画作      退格  清空口令";
+        else if (rig.Simulated)
+            keys.text = "U  身体    WASD  移动    T  左手    Y  右手    G  握持    左键  扳机    R  切换平移与旋转    滚轮  远近";
+        else
+            keys.text = "左摇杆  移动       右摇杆  转向       握把  抓画或拉门环       松开  挂画       扳机  输入数字";
+    }
+
+    string NextClue(bool inChamber)
+    {
+        if (gate.IsUnlocked) return "钟楼的门环亮了。\n穿过终门，替我敲响第十三声。";
+        if (!gallery.IsUnlocked) return "沿西廊抵达双画廊。\n把初阳和暮月挂回同纹的空框。\n两幅都挂好，再拉开门环。";
+        if (gate.IsCodeEntered) return "口令已核对。收齐五枚刻时金币，\n在北面终门拉开门环。";
+        if (!inChamber) return "双画已归位，打开画廊的门。\n密室的长桌藏着终门口令。";
+        return "从近到远数烛枝、椅脚、球的支脚。\n每件取一位，悬空也算一位。\n到北面终门右侧的锁盘输入。";
     }
 
     void Update()
