@@ -6,7 +6,6 @@ public class PlayerAttributes : MonoBehaviour
     public float hp = 100f;
     public float maxHp = 100f;
     public int coin;
-    public GameEnding gameEnding;
 
     public bool IsAlive => hp > 0f;
     public bool InputLocked { get; set; }
@@ -36,16 +35,13 @@ public class PlayerAttributes : MonoBehaviour
         float previous = hp;
         hp = Mathf.Clamp(hp + delta, 0f, maxHp);
         if (hp == previous) return;
-        if (gameEnding) gameEnding.UpdateHp();
         HealthChanged?.Invoke(hp - previous);
-        if (!IsAlive && gameEnding) gameEnding.Caught();
     }
 
     public void AddCoin(int coinValue)
     {
         if (InputLocked || !IsAlive || coinValue <= 0) return;
         coin += coinValue;
-        if (gameEnding) gameEnding.UpdateCoin();
         CoinChanged?.Invoke(coinValue);
     }
 }

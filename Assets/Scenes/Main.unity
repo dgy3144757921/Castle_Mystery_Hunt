@@ -6072,7 +6072,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &483963187
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6740,7 +6740,6 @@ MonoBehaviour:
   hp: 100
   maxHp: 100
   coin: 0
-  gameEnding: {fileID: 1318677223}
 --- !u!54 &526323801
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -7025,9 +7024,9 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: c0f716a9e9ac00c438b95158ba195a58, type: 3}
+  m_audioClip: {fileID: 8300000, guid: 80a080175f490e64984dcaedb1e65f98, type: 3}
   m_PlayOnAwake: 0
-  m_Volume: 0.5
+  m_Volume: 0.75
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -9506,8 +9505,8 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 2086492857}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMin: {x: 0.584, y: 0}
+  m_AnchorMax: {x: 0.584, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -12786,18 +12785,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   playerAttributes: {fileID: 38877095}
-  fadeDuration: 1
-  displayDuration: 1
-  player: {fileID: 38877083}
-  exitBK: {fileID: 450336393}
-  failBK: {fileID: 594799273}
-  gameBK: {fileID: 1165661860}
-  exitText: {fileID: 2100703196}
-  healthSlider: {fileID: 1970146034}
-  coinText: {fileID: 1200188636}
-  exitMinCoin: 500
+  finalDoor: {fileID: 1980000003}
   winAudio: {fileID: 603052691}
   failAudio: {fileID: 924797830}
+  retryDelay: 3.5
 --- !u!4 &1320359453 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2130448393741972193, guid: 67cde9679d36c0f4ab6c076826c7eca4,
@@ -15718,6 +15709,7 @@ GameObject:
   - component: {fileID: 1755835985}
   - component: {fileID: 1755835988}
   - component: {fileID: 1755835987}
+  - component: {fileID: 1755835989}
   m_Layer: 0
   m_Name: XR Origin (XR Rig)
   m_TagString: Untagged
@@ -15818,6 +15810,24 @@ CharacterController:
   m_SkinWidth: 0.022
   m_MinMoveDistance: 0.0001
   m_Center: {x: 0, y: 0.815, z: 0}
+--- !u!114 &1755835989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1755835983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb4923a80b89e8b4891a28b72a1ae9c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  view: {fileID: 441443508}
+  gallery: {fileID: 1900000003}
+  exitDoor: {fileID: 1980000003}
+  keypad: {fileID: 1802896463}
+  player: {fileID: 38877095}
+  reach: 2.45
 --- !u!23 &1770368069
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -16934,7 +16944,7 @@ RectTransform:
   m_Father: {fileID: 2077847102}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 0.584, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -17076,7 +17086,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1910000002
 RectTransform:
   m_ObjectHideFlags: 0
@@ -17482,14 +17492,13 @@ GameObject:
   - component: {fileID: 1920000002}
   - component: {fileID: 1920000003}
   - component: {fileID: 1920000004}
-  - component: {fileID: 1920000005}
   m_Layer: 5
   m_Name: SocketHintPanel (XR UI)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1920000002
 RectTransform:
   m_ObjectHideFlags: 0
@@ -17559,23 +17568,6 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 1
---- !u!114 &1920000005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1920000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c4a8e1f2b7d34b6e9a0c5d8f2e7b1a64, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  titleText: {fileID: 1920000034}
-  bodyText: {fileID: 1920000044}
-  paintingReveal: {fileID: 0}
-  normalTitleColor: {r: 0.93, g: 0.76, b: 0.42, a: 1}
-  doneTitleColor: {r: 0.5, g: 0.86, b: 0.55, a: 1}
 --- !u!1 &1920000011
 GameObject:
   m_ObjectHideFlags: 0
@@ -17915,14 +17907,13 @@ GameObject:
   - component: {fileID: 1930000002}
   - component: {fileID: 1930000003}
   - component: {fileID: 1930000004}
-  - component: {fileID: 1930000005}
   m_Layer: 5
   m_Name: LockHintPanel (XR UI)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1930000002
 RectTransform:
   m_ObjectHideFlags: 0
@@ -17992,24 +17983,6 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 1
---- !u!114 &1930000005
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1930000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2f7b9c4d1a84e3f8b6a0c9d5e2f4b71, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  titleText: {fileID: 1930000034}
-  bodyText: {fileID: 1930000044}
-  combinationLock: {fileID: 1802896463}
-  gameEnding: {fileID: 1318677223}
-  normalTitleColor: {r: 0.93, g: 0.76, b: 0.42, a: 1}
-  doneTitleColor: {r: 0.5, g: 0.86, b: 0.55, a: 1}
 --- !u!1 &1930000011
 GameObject:
   m_ObjectHideFlags: 0
@@ -18354,7 +18327,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1940000002
 RectTransform:
   m_ObjectHideFlags: 0

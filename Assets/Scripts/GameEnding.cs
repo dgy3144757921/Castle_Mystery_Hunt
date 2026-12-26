@@ -1,161 +1,69 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
+using UnityEngine.XR;
 
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
-
+/// <summary>å‡ºå£åªåˆ¤å®šç»“æœã€‚è§£é”äº¤ç»™åŒæ‰‡é—¨ï¼Œç•Œé¢å’Œå™äº‹ç›‘å¬ OnFinishedã€‚</summary>
 public class GameEnding : MonoBehaviour
 {
-    //PlayerAttributes
     public PlayerAttributes playerAttributes;
-    //ÓÎÏ·Ê¤ÀûÍ¼Æ¬µ­ÈëµÄÊ±¼ä
-    public float fadeDuration = 1f;
-    //Í¼Æ¬ÏÔÊ¾Ê±¼ä
-    public float displayDuration = 1f;
-    //ÓÎÏ·½ÇÉ«¶ÔÏó
-    public GameObject player;
-    //»­²¼±³¾°
-    public CanvasGroup exitBK;
-    //Ê§°Ü±³¾°
-    public CanvasGroup failBK;
-    //ÑªÌõ½ğ±ÒÊı±³¾°
-    public CanvasGroup gameBK;
-    //ExitÌáÊ¾ÎÄ×Ö
-    public TMP_Text exitText;
-    //ÑªÌõSlider
-    public Slider healthSlider;
-    //½ğ±ÒText
-    public TMP_Text coinText;
-    //ÓÎÏ·Ê¤ÀûËùĞè½ğ±ÒÖµ
-    public int exitMinCoin;
-    //ÓÎÏ·Ê¤ÀûµÄboolÖµ
-    bool isExit;
-    //ÓÎÏ·Ê§°ÜµÄboolÖµ
-    bool isFail;
-    //ÓÃÓÚÍ¼Æ¬µ­ÈëÓëÏÔÊ¾µÄ¼ÆÊ±Æ÷
-    float timer = 0f;
-    //ÓÃÓÚExitÎÄ×Öµ­ÈëµÄ¼ÆÊ±Æ÷
-    float timer1 = 0f;
-    //ÒôÆµ×é¼ş
-    public AudioSource winAudio;//Ê¤ÀûÒôÆµ
-    public AudioSource failAudio;//Ê§°ÜÒôÆµ
-    //ÅĞ¶ÏÓÎÏ·ÒôÆµÊÇ·ñÕıÔÚ²¥·ÅµÄboolÖµ
-    bool isPlay;
+    [SerializeField] FinalDoorUnlock finalDoor;
+    [SerializeField] AudioSource winAudio;
+    [SerializeField] AudioSource failAudio;
+    [SerializeField] float retryDelay = 3.5f;
 
-    // Start is called before the first frame update
-    void Start()
+    public bool Finished { get; private set; }
+    public bool Won { get; private set; }
+    public event Action<bool> OnFinished;
+    float elapsed;
+
+    void OnEnable() => playerAttributes.HealthChanged += CheckHealth;
+    void OnDisable() => playerAttributes.HealthChanged -= CheckHealth;
+
+    void CheckHealth(float delta)
     {
-        isExit = false;
-        isFail = false;
-        isPlay = false;
-        exitBK.alpha = 0f;
-        exitText.alpha = 0f;
-        gameBK.alpha = 1f;
-        //³õÊ¼»¯ÑªÌõ½ğ±ÒUI
-        UpdateHp();
-        UpdateCoin();
+        if (!playerAttributes.IsAlive) Finish(false);
     }
 
-    private void OnTriggerEnter(Collider other)//½øÈëÖÕµã·¶Î§
+    void OnTriggerStay(Collider other)
     {
-        if(other.CompareTag("Player"))//ÓÎÏ·½ÇÉ«Åöµ½´¥·¢Æ÷
-        {
-            isExit = true;//ÅĞ¶ÏÓÎÏ·Ê¤Àû
-        }
+        if (Finished || !PlayerAttributes.IsPlayerBody(other, ref playerAttributes)) return;
+        if (!finalDoor.IsUnlocked || playerAttributes.coin < finalDoor.RequiredCoin) return;
+        if (Mathf.Max(finalDoor.GetDoorAngle(0), finalDoor.GetDoorAngle(1)) >= 25f) Finish(true);
     }
 
-    private void OnTriggerExit(Collider other)//Àë¿ªÖÕµã·¶Î§
+    void Finish(bool won)
     {
-        if (other.CompareTag("Player"))//ÓÎÏ·½ÇÉ«Åöµ½´¥·¢Æ÷
-        {
-            isExit = false;
-        }
+        if (Finished) return;
+        Finished = true;
+        Won = won;
+        playerAttributes.InputLocked = true;
+        var sound = won ? winAudio : failAudio;
+        if (sound) sound.Play();
+        OnFinished?.Invoke(won);
     }
 
-    //Ê§°Üº¯Êı
-    public void Caught()
-    {
-        isFail = true;
-    }
-
-    // Update is called once per frame
     void Update()
     {
-        if (isExit)
+        if (!Finished) return;
+        elapsed += Time.deltaTime;
+        if (!Won && elapsed >= retryDelay) Restart();
+        if (!Won || elapsed < 1.5f) return;
+        InputDevices.GetDeviceAtXRNode(XRNode.RightHand).TryGetFeatureValue(CommonUsages.primaryButton, out bool retry);
+        if (retry || Input.GetKeyDown(KeyCode.R)) Restart();
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
-            EndLevel(exitBK,false,winAudio);
-        }
-        else if (isFail)
-        {
-            EndLevel(failBK,true,failAudio);
-        }
-    }
-
-    public void UpdateHp()
-    {
-        healthSlider.value = playerAttributes.hp / playerAttributes.maxHp;
-    }
-
-    public void UpdateCoin()
-    {
-        coinText.text = playerAttributes.coin.ToString();
-    }
-    private void EndLevel(CanvasGroup imgcanvasGroup, bool doRestart ,AudioSource playAudio)
-    {
-        if (!doRestart && playerAttributes.coin >= exitMinCoin)//ÓÎÏ·Ê¤Àû£¬ÍË³öÓÎÏ·
-        {
-            gameBK.alpha = 0f;//Òş²ØÑªÌõ½ğ±Ò
-            timer += Time.deltaTime;//¼ÆÊ±Æ÷¿ªÊ¼¼ÆÊ±
-            imgcanvasGroup.alpha = timer / fadeDuration;//ÈÃÍ¼Æ¬µÄ²»Í¸Ã÷¶ÈËæ¼ÆÊ±Æ÷Ôö¼Ó
-
-            if (!isPlay)
-            {
-                playAudio.Play();
-                isPlay = true;
-            }
-
-            if (timer > fadeDuration)
-            {
-                timer1 += Time.deltaTime;
-                exitText.alpha = timer1 / fadeDuration;
-                if (timer1 > fadeDuration && Input.GetKeyDown(KeyCode.Escape))
-                {
-                    Exit();
-                }
-            }
-        }
-        else if (doRestart)//ÓÎÏ·Ê§°Ü£¬ÖØÆôÓÎÏ·
-        {
-            gameBK.alpha = 0f;//Òş²ØÑªÌõ½ğ±Ò
-            timer += Time.deltaTime;//¼ÆÊ±Æ÷¿ªÊ¼¼ÆÊ±
-            imgcanvasGroup.alpha = timer / fadeDuration;//ÈÃÍ¼Æ¬µÄ²»Í¸Ã÷¶ÈËæ¼ÆÊ±Æ÷Ôö¼Ó
-
-            if (!isPlay)
-            {
-                playAudio.Play();
-                isPlay = true;
-            }
-
-            if (timer > fadeDuration + displayDuration)
-            {
-                SceneManager.LoadScene("Main");//ÖØĞÂ¼ÓÔØÓÎÏ·³¡¾°
-            }
-        }
-    }
-
-    private void Exit()
-    {
 #if UNITY_EDITOR
-        EditorApplication.ExitPlaymode();
+            UnityEditor.EditorApplication.isPlaying = false;
 #else
-        Application.Quit();
+            Application.Quit();
 #endif
+        }
+    }
+
+    void Restart()
+    {
+        enabled = false;
+        SceneManager.LoadScene(gameObject.scene.name);
     }
 }
