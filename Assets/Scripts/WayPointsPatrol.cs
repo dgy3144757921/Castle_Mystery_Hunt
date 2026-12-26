@@ -1,32 +1,29 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
+[RequireComponent(typeof(NavMeshAgent))]
 public class WayPointsPatrol : MonoBehaviour
 {
-    //µ¼º½×é¼ş
-    private NavMeshAgent navMeshAgent;
-    //µ¼º½µãÊı×é
     public Transform[] wayPoints;
-    //µ±Ç°Ñ²ÂßµÄÄ¿±êµ¼º½µãË÷Òı
-    int m_currentPointIndex = 0;
-    // Start is called before the first frame update
-    void Start()
-    {
-        navMeshAgent = GetComponent<NavMeshAgent>();
-        m_currentPointIndex = 0;
-        navMeshAgent.SetDestination(wayPoints[m_currentPointIndex].position);//ÉèÖÃµÚÒ»¸öÄ¿±êµã
-    }
+    NavMeshAgent agent;
+    int next;
+    float retryAfter;
 
-    // Update is called once per frame
+    void Awake() => agent = GetComponent<NavMeshAgent>();
+
     void Update()
     {
-        //µ½´ïÄ¿±êµã£¬Ç°ÍùÏÂÒ»¸öµ¼º½µã
-        if(navMeshAgent.remainingDistance < navMeshAgent.stoppingDistance)//µ½´ïÅĞ¶Ï£º¾àÀëÄ¿±êµãµÄ¾àÀëĞ¡ÓÚÍ£Ö¹¾àÀë
+        if (!agent.isActiveAndEnabled || !agent.isOnNavMesh || agent.pathPending ||
+            wayPoints == null || wayPoints.Length == 0 || Time.time < retryAfter) return;
+        if (agent.hasPath && agent.remainingDistance > agent.stoppingDistance + 0.02f) return;
+
+        // è·³è¿‡ç¼ºå¤±è·¯ç‚¹ï¼›å…¨éƒ¨ä¸å¯è¾¾æ—¶é™é¢‘é‡è¯•ã€‚
+        retryAfter = Time.time + 0.25f;
+        for (int i = 0; i < wayPoints.Length; i++)
         {
-            m_currentPointIndex = (m_currentPointIndex +1) % wayPoints.Length; //Ë÷Òı+1£¬È¥ÏÂÒ»¸öÄ¿±êµã£»ÇóÄ£ÊµÏÖÑ­»·ÇĞ»»Ñ²ÂßµãË÷Òı
-            navMeshAgent.SetDestination(wayPoints[m_currentPointIndex].position);//ÉèÖÃÄ¿±êµã×ø±ê
+            var target = wayPoints[next];
+            next = (next + 1) % wayPoints.Length;
+            if (target && agent.SetDestination(target.position)) break;
         }
     }
 }

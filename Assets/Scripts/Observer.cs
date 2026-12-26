@@ -1,58 +1,25 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class Observer : MonoBehaviour
 {
-    //ÓÎÏ·½ÇÉ«
     public Transform Player;
-    //PlayerAttributes
     public PlayerAttributes playerAttributes;
-    //ÓÎÏ·½ÇÉ«ÊÇ·ñ½øÈëÉ¨Ãè·¶Î§
-    bool isInRange = false;
-    //Ã¿´ÎÔì³ÉµÄÉËº¦Öµ
     public float damage = 25f;
-    //¹¥»÷ÀäÈ´Ê±¼ä
     public float damageInterval = 1f;
-    //¼ÇÂ¼ÉÏ´Î¿ÛÑªÊ±¼ä
-    private float lastDamageTime;
+    float nextHit;
 
-    private void OnTriggerEnter(Collider other)//½øÈëÉ¨Ãè·¶Î§
+    // åªåœ¨è§†é‡ä½“ç›¸äº¤æ—¶æ£€æµ‹ï¼Œä¼ é€ã€ç¦ç”¨ç©å®¶æˆ–å¤šä¸ªè§¦å‘ä½“ä¸ä¼šç•™ä¸‹æŒç»­æ‰£è¡€çŠ¶æ€ã€‚
+    void OnTriggerStay(Collider other)
     {
-        if(other.CompareTag("Player"))
-        {
-            isInRange = true;
-        }
-    }
-    private void OnTriggerExit(Collider other)//Àë¿ªÉ¨Ãè·¶Î§
-    {
-        if (other.CompareTag("Player"))
-        {
-            isInRange = false;
-        }
-    }
-    // Update is called once per frame
-    void Update()
-    {
-        if(isInRange)
-        {
-            //ÉäÏß¼ì²â
+        if (!isActiveAndEnabled || Time.time < nextHit ||
+            !PlayerAttributes.IsPlayerBody(other, ref playerAttributes)) return;
 
-            Vector3 dir = Player.position - transform.position;//¶¨Òå´Óµ±Ç°´¥·¢Æ÷Î»ÖÃµ½ÓÎÏ·½ÇÉ«Î»ÖÃµÄ·½Ïò
-            Ray ray = new Ray(transform.position, dir);//²ÎÊı1£ºÉäÏßÆğµã£¬²ÎÊı¶ş£ºÉäÏß·½Ïò
-            RaycastHit raycastHit;//´æÉäÏßÅö×²µ½µÄÎïÌåĞÅÏ¢
+        // æ£€æµ‹åˆ°èº«ä½“ä¸­å¿ƒçš„æœ‰é™çº¿æ®µã€‚è·³è¿‡æ‹¾å–èŒƒå›´å’Œæ‰‹æŸ„è§¦å‘å™¨ï¼Œå®ä½“å¢™ä¸é—¨ä»èƒ½é®æŒ¡ã€‚
+        if (Physics.Linecast(transform.position, other.bounds.center, out var hit,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+            !other.transform.IsChildOf(hit.collider.transform)) return;
 
-            if(Physics.Raycast(ray, out raycastHit) )//²ÎÊı1£ºÉäÏß£¬²ÎÊı2£ºoutÅö×²ĞÅÏ¢
-            {
-                if(raycastHit.collider.CompareTag("Player"))
-                {
-                    if (Time.time - lastDamageTime >= damageInterval)
-                    {
-                        playerAttributes.Hurt(damage);
-                        lastDamageTime = Time.time;
-                    }
-                }
-            }
-        }
+        nextHit = Time.time + Mathf.Max(Time.fixedDeltaTime, damageInterval);
+        playerAttributes.Hurt(damage);
     }
 }

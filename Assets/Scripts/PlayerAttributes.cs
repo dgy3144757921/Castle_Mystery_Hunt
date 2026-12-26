@@ -1,53 +1,51 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerAttributes : MonoBehaviour
 {
-    //¶¨ÒåÓÎÏ·½ÇÉ«µÄÑªÁ¿
     public float hp = 100f;
-    //¶¨ÒåÓÎÏ·½ÇÉ«×î´óÑªÁ¿
     public float maxHp = 100f;
-    //¶¨ÒåÓÎÏ·½ÇÉ«µÄ½ğ±ÒÊı
-    public int coin = 0;
-    //GameEnding
+    public int coin;
     public GameEnding gameEnding;
 
-    // Start is called before the first frame update
-    void Start()
-    {
-        hp = Mathf.Clamp(hp, 0, maxHp);
-    }
-    //ÊÜÉËº¯Êı
-    public void Hurt(float damage)
-    {
-        hp = MathF.Max(0, hp - damage);
-        gameEnding.UpdateHp();
-        if (hp <= 0)
-        {
-            gameEnding.Caught();
-        }
+    public bool IsAlive => hp > 0f;
+    public bool InputLocked { get; set; }
+    public event Action<float> HealthChanged;
+    public event Action<int> CoinChanged;
 
+    void Awake()
+    {
+        maxHp = Mathf.Max(1f, maxHp);
+        hp = Mathf.Clamp(hp, 0f, maxHp);
     }
 
-    //»ØÑªº¯Êı
-    public void AddHp(float med)
+    // XR æ‰‹æŸ„ä¸èº«ä½“ä¼šä¸€èµ·è¿›å…¥è§¦å‘åŒºï¼Œåªè®¤å¸¦ Player æ ‡è®°çš„èº«ä½“ã€‚
+    public static bool IsPlayerBody(Collider body, ref PlayerAttributes player)
     {
-        hp = MathF.Min(hp + med, maxHp);
-        gameEnding.UpdateHp();
+        if (!body.CompareTag("Player")) return false;
+        if (!player) player = body.GetComponentInParent<PlayerAttributes>();
+        return player && player.IsAlive && !player.InputLocked && body.transform.IsChildOf(player.transform);
     }
 
-    //Ê°È¡½ğ±Òº¯Êı
+    public void Hurt(float damage) => ChangeHealth(-Mathf.Max(0f, damage));
+    public void AddHp(float med) => ChangeHealth(Mathf.Max(0f, med));
+
+    void ChangeHealth(float delta)
+    {
+        if (InputLocked || !IsAlive) return;
+        float previous = hp;
+        hp = Mathf.Clamp(hp + delta, 0f, maxHp);
+        if (hp == previous) return;
+        if (gameEnding) gameEnding.UpdateHp();
+        HealthChanged?.Invoke(hp - previous);
+        if (!IsAlive && gameEnding) gameEnding.Caught();
+    }
+
     public void AddCoin(int coinValue)
     {
+        if (InputLocked || !IsAlive || coinValue <= 0) return;
         coin += coinValue;
-        gameEnding.UpdateCoin();
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
+        if (gameEnding) gameEnding.UpdateCoin();
+        CoinChanged?.Invoke(coinValue);
     }
 }
