@@ -118,7 +118,7 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
-    - _Smoothness: 0.41
+    - _Smoothness: 0.28
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SrcBlend: 1
@@ -127,8 +127,8 @@ Material:
     - _WorkflowMode: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.8117647, b: 0.5647059, a: 1}
-    - _Color: {r: 1, g: 0.8117647, b: 0.5647059, a: 1}
-    - _EmissionColor: {r: 1.5, g: 0.9359406, b: 0.41834152, a: 1.5}
+    - _BaseColor: {r: 0.8862745, g: 0.62352943, b: 0.3882353, a: 1}
+    - _Color: {r: 0.8862745, g: 0.62352943, b: 0.38823527, a: 1}
+    - _EmissionColor: {r: 0.64644593, g: 0.29469848, b: 0.106056064, a: 0.85}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []

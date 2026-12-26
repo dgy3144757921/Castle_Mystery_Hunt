@@ -1,0 +1,222 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>把玩家、门和密码锁的状态呈现给玩家。界面不会修改机关的判定。</summary>
+public sealed class CastleHUD : MonoBehaviour
+{
+    [Header("场景")]
+    [SerializeField] PlayerAttributes player;
+    [SerializeField] CastleRig rig;
+    [SerializeField] DesktopActions actions;
+    [SerializeField] Transform head;
+    [SerializeField] FoyerNotice notice;
+    [SerializeField] PaintingDoorUnlock gallery;
+    [SerializeField] FinalDoorUnlock gate;
+    [SerializeField] CombinationLock lockPanel;
+    [SerializeField] GameEnding ending;
+    [Header("探索")]
+    [SerializeField] GameObject status;
+    [SerializeField] Text health, coins, chapter, objective, prompt, message, mapHint;
+    [SerializeField] RectTransform healthBar;
+    [SerializeField] RawImage damage, reticle;
+    [SerializeField] Texture normal, active;
+    [SerializeField] CanvasGroup toast, finale;
+    [SerializeField] Text outcome, afterword, replay;
+    [SerializeField] KeeperJournal journal;
+    [SerializeField] Material stereoOverlay;
+    [Header("音效")]
+    [SerializeField] AudioSource feedback;
+    [SerializeField] AudioClip coinSound, buttonSound;
+
+    static readonly string[] Memories = {
+        "那晚，师父在钟楼顶上等我。\n而我又迟了一步。",
+        "“第十二声一响，城门就会合拢。”",
+        "“火逼到桥头时，桥上还有人。”",
+        "“我拔掉擒纵轮，借走了最后一分钟。”",
+        "“那群守卫一直在替我守着城门。”",
+        "“学徒，最后跑过桥的那个人，是你。”"
+    };
+
+    int lastStage = -1;
+    string lastAction, actionHint;
+    bool visited;
+    float toastUntil, hurtUntil, endTime;
+    bool VR => !rig.Desktop && !rig.Simulated;
+    string Memory => Memories[Mathf.Clamp(player.coin / 100, 0, Memories.Length - 1)];
+
+    void Start()
+    {
+        if (VR) ConfigureVisor();
+        reticle.enabled = rig.Desktop;
+        if (VR) mapHint.text = "左主键   手记";
+        player.HealthChanged += OnHealth;
+        player.CoinChanged += OnCoin;
+        lockPanel.DigitEntered += Click;
+        lockPanel.onWrongCode.AddListener(WrongCode);
+        ending.OnFinished += End;
+        journal.gameObject.SetActive(false);
+        finale.gameObject.SetActive(false);
+        toast.alpha = 0;
+        OnHealth(0);
+        OnCoin(0);
+    }
+
+    void OnDestroy()
+    {
+        if (player)
+        {
+            player.HealthChanged -= OnHealth;
+            player.CoinChanged -= OnCoin;
+        }
+        if (lockPanel)
+        {
+            lockPanel.DigitEntered -= Click;
+            lockPanel.onWrongCode.RemoveListener(WrongCode);
+        }
+        if (ending) ending.OnFinished -= End;
+    }
+
+    void ConfigureVisor()
+    {
+        var canvas = GetComponent<Canvas>();
+        GetComponent<CanvasScaler>().enabled = false;
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.worldCamera = head.GetComponent<Camera>();
+        var rect = (RectTransform)transform;
+        rect.SetParent(head, false);
+        rect.sizeDelta = new Vector2(1920, 1080);
+        rect.localPosition = Vector3.forward * 1.65f;
+        rect.localRotation = Quaternion.identity;
+        rect.localScale = Vector3.one * .0011f;
+        foreach (var item in GetComponentsInChildren<Graphic>(true)) item.material = stereoOverlay;
+    }
+
+    void LateUpdate()
+    {
+        if (ending.Finished)
+        {
+            float wait = ending.Won ? 1.2f : 0f;
+            finale.alpha = Mathf.Clamp01((Time.time - endTime - wait) * (ending.Won ? 1.1f : 3f));
+            return;
+        }
+        if (rig.JournalOpen != journal.gameObject.activeSelf)
+        {
+            if (rig.JournalOpen) journal.Show(visited, Memory);
+            else journal.gameObject.SetActive(false);
+        }
+        bool explore = !rig.JournalOpen && !notice.Reading;
+        if (status.activeSelf != explore) status.SetActive(explore);
+        if (rig.JournalOpen)
+        {
+            prompt.transform.parent.gameObject.SetActive(false);
+            return;
+        }
+        if (!visited && head.position.x < -19.6f) visited = true;
+        ShowTask();
+        ShowPrompt(explore);
+        toast.alpha = Mathf.Clamp01((toastUntil - Time.time) * 2.4f);
+        damage.enabled = Time.time < hurtUntil;
+        if (damage.enabled) damage.color = new Color(.84f, .04f, .09f, (hurtUntil - Time.time) * .61f);
+    }
+
+    void ShowTask()
+    {
+        int stage = gate.IsUnlocked ? 5 : !gallery.IsUnlocked ? 0 :
+            !visited && !gate.IsCodeEntered ? 1 : player.coin < gate.RequiredCoin ? 2 :
+            3;
+        if (stage == lastStage) return;
+        lastStage = stage;
+        chapter.text = stage == 0 ? "I     /     晨 昏 归 位" : stage < 3 ? "II     /     借 来 的 一 分 钟" : "III     /     最 后 一 响";
+        switch (stage)
+        {
+            case 0: objective.text = "前往西廊，挂回日月双画"; break;
+            case 1: objective.text = "拉开门环，查看密室长桌"; break;
+            case 2: objective.text = "循手记地图，集齐五枚金币"; break;
+            case 3: objective.text = "到北面终门，输入三位口令"; break;
+            default: objective.text = "拉开终门，走向晨光"; break;
+        }
+    }
+
+    void ShowPrompt(bool explore)
+    {
+        string text = "";
+        if (!explore)
+            text = rig.Desktop ? "WASD   迈步启程     ·     鼠标   环视     ·     TAB   手记" :
+                rig.Simulated ? "U   切换身体     ·     WASD   移动     ·     TAB   手记" :
+                "左摇杆   移动     ·     右摇杆   转向     ·     左手主键   手记";
+        else if (rig.Desktop)
+        {
+            reticle.texture = actions.InReach ? active : normal;
+            text = !rig.CanLook && !Application.isBatchMode ? "点击画面继续探索" :
+                actions.InReach ? ActionHint() : actions.Prompt;
+        }
+        if (explore && text.Length == 0 && head.position.x < -15f && head.position.x > -19.5f)
+            text = gallery.IsUnlocked ? (gallery.GetDoorAngle(0) < 24 && gallery.GetDoorAngle(1) < 24 ? "拉开黄铜门环，进入密室" : "") :
+                rig.Desktop ? "对准画作按 E，再对准同纹空框按 E" : "握住画作，移至同纹空框后松开";
+        if (explore && text.Length == 0 && head.position.z > 9 && Mathf.Abs(head.position.x) < 2.4f)
+            text = gate.IsCodeEntered ? (gate.IsUnlocked ? "门环已解封，穿过终门" : "口令已确认，查看手记中的进度") :
+                rig.Desktop ? "面向锁盘，点击数字或使用数字键" : "射线对准数字，按下扳机";
+        var band = prompt.transform.parent.gameObject;
+        if (band.activeSelf != (text.Length > 0)) band.SetActive(text.Length > 0);
+        if (prompt.text != text) prompt.text = text;
+    }
+
+    string ActionHint()
+    {
+        if (actions.Prompt != lastAction)
+        {
+            lastAction = actions.Prompt;
+            actionHint = "E    /    左键      " + lastAction;
+        }
+        return actionHint;
+    }
+
+    void OnHealth(float delta)
+    {
+        health.text = "生命   " + Mathf.CeilToInt(player.hp);
+        healthBar.sizeDelta = new Vector2(152 * player.hp / player.maxHp, 9);
+        if (delta < 0)
+        {
+            hurtUntil = Time.time + .72f;
+            Say("守卫发现了你，离开视线或躲到墙后", 1.8f);
+        }
+        if (delta > 0)
+        {
+            feedback.PlayOneShot(coinSound, .36f);
+            Say("拾取疗愈徽章     生命  +" + Mathf.RoundToInt(delta), 1.8f);
+        }
+    }
+
+    void OnCoin(int delta)
+    {
+        coins.text = player.coin / 100 + " / 5";
+        if (delta <= 0) return;
+        feedback.PlayOneShot(coinSound, .5f);
+        Say(Memory, 3.35f);
+    }
+
+    void Click(int digit) => feedback.PlayOneShot(buttonSound, .38f);
+    void WrongCode() => Say("口令有误。按长桌上三个编号的顺序再试一次。", 2.8f);
+
+    void Say(string line, float duration)
+    {
+        if (ending.Finished) return;
+        message.text = line;
+        toastUntil = Time.time + duration;
+    }
+
+    void End(bool won)
+    {
+        status.SetActive(false);
+        journal.gameObject.SetActive(false);
+        prompt.transform.parent.gameObject.SetActive(false);
+        damage.enabled = false;
+        toast.alpha = 0;
+        endTime = Time.time;
+        outcome.text = won ? "第 十 三 响" : "午 夜 回 环";
+        afterword.text = won ? "钟声越过长桥。守卫放下了灯，师父终于看见了清晨。" : "守卫的灯再次亮起。下一次，借墙影避开他们的视线。";
+        replay.text = !won ? "即将回到起点" : VR ? "右手主键    再次启程" : "R    再次启程        /        ESC    离开古堡";
+        finale.alpha = 0;
+        finale.gameObject.SetActive(true);
+    }
+}
