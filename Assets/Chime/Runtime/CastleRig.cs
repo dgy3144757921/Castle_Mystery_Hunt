@@ -70,6 +70,8 @@ public class CastleRig : MonoBehaviour
         deviceSimulator = simulator.GetComponent<XRDeviceSimulator>();
         deviceSimulator.keyboardBodyTranslateMultiplier = 0;
         deviceSimulator.deviceSimulatorUI = null;
+        // Tab 专用于开合手记。保留 U / T / Y，避免翻页时同时切换控制对象。
+        deviceSimulator.cycleDevicesAction = null;
         tracking.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
     }
 
@@ -118,31 +120,35 @@ public class CastleRig : MonoBehaviour
 
     void ReadXR()
     {
-        var left = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-        var right = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
         bool pressed = PrimaryButton(XRNode.LeftHand);
-        left.TryGetFeatureValue(CommonUsages.primary2DAxis, out var move);
-        right.TryGetFeatureValue(CommonUsages.primary2DAxis, out var turn);
-        if (Controller.leftHand is XRSimulatedController simLeft)
-            move = simLeft.primary2DAxis.ReadValue();
-        if (Controller.rightHand is XRSimulatedController simRight)
-            turn = simRight.primary2DAxis.ReadValue();
-        if (Simulated && deviceSimulator.manipulatingFPS)
-        {
-            move = KeyboardAxis();
-            turn = Vector2.zero;
-        }
         if ((pressed && !journalPressed) || (Simulated && Input.GetKeyDown(KeyCode.Tab)))
             SetJournal(!JournalOpen);
         journalPressed = pressed;
         if (JournalOpen) return;
-        if (!turned && Mathf.Abs(turn.x) > 0.72f)
+        var move = Simulated && deviceSimulator.manipulatingFPS ? KeyboardAxis() : Stick(XRNode.LeftHand);
+        float turn = Stick(XRNode.RightHand).x;
+        if (!turned && Mathf.Abs(turn) > 0.72f)
         {
-            origin.RotateAroundCameraUsingOriginUp(30 * Mathf.Sign(turn.x));
+            origin.RotateAroundCameraUsingOriginUp(30 * Mathf.Sign(turn));
             turned = true;
         }
-        if (Mathf.Abs(turn.x) < 0.3f) turned = false;
+        if (Mathf.Abs(turn) < 0.3f) turned = false;
         Move(move, 0.85f);
+    }
+
+    Vector2 Stick(XRNode node)
+    {
+        if (Simulated)
+        {
+            // 切手后旧手柄仍可能保留上一帧摇杆值，只读取当前选中的控制器。
+            bool left = node == XRNode.LeftHand;
+            if (left ? !deviceSimulator.manipulatingLeftController : !deviceSimulator.manipulatingRightController)
+                return Vector2.zero;
+            var hand = left ? Controller.leftHand : Controller.rightHand;
+            return hand is XRSimulatedController tracked ? tracked.primary2DAxis.ReadValue() : Vector2.zero;
+        }
+        InputDevices.GetDeviceAtXRNode(node).TryGetFeatureValue(CommonUsages.primary2DAxis, out var axis);
+        return axis;
     }
 
     void SetJournal(bool open)

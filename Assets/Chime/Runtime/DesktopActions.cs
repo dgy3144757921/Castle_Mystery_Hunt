@@ -33,7 +33,7 @@ public class DesktopActions : MonoBehaviour
         }
         Aim(Input.GetKeyDown(KeyCode.E) || Input.GetMouseButtonDown(0),
             Input.GetKeyDown(KeyCode.Q) || Input.GetMouseButtonDown(1));
-        if (keypad.IsLocked && Facing(keypad.transform, 0.55f))
+        if (CanType())
         {
             foreach (var key in keys)
                 if (Input.GetKeyDown(KeyCode.Alpha0 + key.KeyValue) ||
@@ -41,6 +41,21 @@ public class DesktopActions : MonoBehaviour
                     key.TryPress();
             if (Input.GetKeyDown(KeyCode.Backspace)) keypad.ClearInput();
         }
+    }
+
+    // 数字键和鼠标一样，不能隔着宴会厅的墙输入。只忽略面板自身的 UI 层。
+    bool CanType()
+    {
+        if (!keypad.IsLocked || gallery.CarriedIndex >= 0 || !Facing(keypad.transform, .55f)) return false;
+        int walls = Physics.DefaultRaycastLayers & ~(1 << keypad.gameObject.layer);
+        return !Physics.Linecast(view.transform.position, keypad.transform.position, walls, QueryTriggerInteraction.Ignore);
+    }
+
+    bool CanPull(Transform handle)
+    {
+        if (!Facing(handle, .84f)) return false;
+        return !Physics.Linecast(view.transform.position, handle.position, out var hit,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(handle);
     }
 
     bool Facing(Transform target, float alignment)
@@ -88,7 +103,7 @@ public class DesktopActions : MonoBehaviour
 
     bool NearHandles(HingedDoorPuzzle door, bool use, string locked)
     {
-        if (!Facing(door.GetHandle(0), .84f) && !Facing(door.GetHandle(1), .84f)) return false;
+        if (!CanPull(door.GetHandle(0)) && !CanPull(door.GetHandle(1))) return false;
         if (door.GetDoorAngle(0) > 55f && door.GetDoorAngle(1) > 55f) return false;
         InReach = door.IsUnlocked;
         Prompt = InReach ? "拉开双扇门" : locked;

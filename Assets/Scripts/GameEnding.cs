@@ -16,6 +16,7 @@ public class GameEnding : MonoBehaviour
     public bool Won { get; private set; }
     public event Action<bool> OnFinished;
     float elapsed;
+    bool restartReady;
 
     void OnEnable() => playerAttributes.HealthChanged += CheckHealth;
     void OnDisable() => playerAttributes.HealthChanged -= CheckHealth;
@@ -48,8 +49,11 @@ public class GameEnding : MonoBehaviour
         if (!Finished) return;
         elapsed += Time.deltaTime;
         if (!Won && elapsed >= retryDelay) Restart();
-        if (!Won || elapsed < 1.5f) return;
-        if (CastleRig.PrimaryButton(XRNode.RightHand) || Input.GetKeyDown(KeyCode.R)) Restart();
+        if (!Won || elapsed < 2.2f) return;
+        // 穿门时可能仍握住按键。字幕淡入结束后，松手再按才会重开。
+        bool pressed = CastleRig.PrimaryButton(XRNode.RightHand);
+        if ((restartReady && pressed) || Input.GetKeyDown(KeyCode.R)) Restart();
+        restartReady = !pressed;
         if (Input.GetKeyDown(KeyCode.Escape))
         {
 #if UNITY_EDITOR
