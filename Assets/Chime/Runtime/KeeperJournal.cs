@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.XR;
 
 /// <summary>地图标注以原场景的 X、Z 为准。只在翻开手记时刷新拾取物。</summary>
 public sealed class KeeperJournal : MonoBehaviour
@@ -9,10 +10,26 @@ public sealed class KeeperJournal : MonoBehaviour
     [SerializeField] Transform[] items;
     [SerializeField] RectTransform[] markers;
     [SerializeField] Text seals, clue, note, keys, close;
+    [SerializeField] GameObject map, memories;
+    [SerializeField] Text pageHint, caption;
+    [SerializeField] Text[] entries;
     [SerializeField] CastleRig rig;
     [SerializeField] PaintingDoorUnlock gallery;
     [SerializeField] FinalDoorUnlock gate;
     [SerializeField] PlayerAttributes player;
+    bool rightWasDown;
+
+    static readonly string[] Lines = {
+        "那晚，师父在钟楼顶上等我。\n而我又迟了一步。",
+        "“第十二声一响，城门就会合拢。”",
+        "“火逼到桥头时，桥上还有人。”",
+        "“我拔掉擒纵轮，借走了最后一分钟。”",
+        "“那群守卫一直在替我守着城门。”",
+        "“学徒，最后跑过桥的那个人，是你。”"
+    };
+
+    int Collected => Mathf.Clamp(player.coin / 100, 0, Lines.Length - 1);
+    public string Latest => Lines[Collected];
 
     // 2048 × 1024 的地图上，原点为左下方起算的 (1120, 384)，一米对应 37 像素。
     Vector2 Position(Vector3 point)
@@ -21,7 +38,7 @@ public sealed class KeeperJournal : MonoBehaviour
         return new Vector2((96 + 37 * point.x) * size.x / 2048f, (37 * point.z - 128) * size.y / 1024f);
     }
 
-    public void Show(bool inChamber, string latest)
+    public void Show(bool inChamber)
     {
         gameObject.SetActive(true);
         for (int i = 0; i < items.Length; i++)
@@ -37,15 +54,46 @@ public sealed class KeeperJournal : MonoBehaviour
             !inChamber && !gate.IsCodeEntered ? "双画已归位，打开画廊的门。\n密室的长桌藏着终门口令。" :
             !gate.IsCodeEntered ? "从近到远数烛枝、椅脚、球的支脚。\n每件取一位，悬空也算一位。\n到北面终门右侧的锁盘输入。" :
             "口令已核对。收齐五枚刻时金币，\n在北面终门拉开门环。";
-        note.text = latest;
+        note.text = Latest;
+        rightWasDown = CastleRig.PrimaryButton(XRNode.RightHand);
+        ShowMemories(false);
         close.text = rig.Desktop || rig.Simulated ? "TAB    收起手记" : "左手主键    收起手记";
         keys.text = rig.Desktop ? "WASD  移动      Shift  快走      鼠标  环视      E / 左键  交互      Q / 右键  放回画作      退格  清空口令" :
-            rig.Simulated ? "U  身体    WASD  移动    T / Y  选手    G  握持    左键  扳机    R  切换平移与旋转    滚轮  远近" :
+            rig.Simulated ? "U  身体    WASD  移动    T  左手    Y  右手    G  握持    左键  扳机    R  切换平移与旋转    滚轮  远近" :
             "左摇杆  移动       右摇杆  转向       握把  抓画或拉门环       松开  挂画       扳机  输入数字";
         UpdateCompass();
     }
 
-    void LateUpdate() => UpdateCompass();
+    void Update()
+    {
+        bool right = CastleRig.PrimaryButton(XRNode.RightHand);
+        if ((right && !rightWasDown) || Input.GetKeyDown(KeyCode.F))
+            ShowMemories(!memories.activeSelf);
+        rightWasDown = right;
+    }
+
+    // 避开危险后也能慢慢读完所有已拾取的回忆。未解锁的行不透露结局。
+    void ShowMemories(bool open)
+    {
+        memories.SetActive(open);
+        map.SetActive(!open);
+        string key = rig.Desktop || rig.Simulated ? "F" : "右手主键";
+        pageHint.text = key + (open ? "    回到地图" : "    翻阅回忆");
+        if (!open) return;
+        int count = Collected;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            bool read = i < count;
+            entries[i].text = read ? Lines[i + 1] : "尚未找回";
+            entries[i].color = read ? new Color32(255, 235, 191, 255) : new Color32(123, 152, 170, 255);
+        }
+        caption.text = count < entries.Length ? "每枚刻时金币，都藏着师父的一句话。" : "原来师父停下钟摆，是为了等我。";
+    }
+
+    void LateUpdate()
+    {
+        if (map.activeSelf) UpdateCompass();
+    }
 
     void UpdateCompass()
     {

@@ -28,21 +28,11 @@ public sealed class CastleHUD : MonoBehaviour
     [SerializeField] AudioSource feedback;
     [SerializeField] AudioClip coinSound, buttonSound;
 
-    static readonly string[] Memories = {
-        "那晚，师父在钟楼顶上等我。\n而我又迟了一步。",
-        "“第十二声一响，城门就会合拢。”",
-        "“火逼到桥头时，桥上还有人。”",
-        "“我拔掉擒纵轮，借走了最后一分钟。”",
-        "“那群守卫一直在替我守着城门。”",
-        "“学徒，最后跑过桥的那个人，是你。”"
-    };
-
     int lastStage = -1;
     string lastAction, actionHint;
     bool visited;
     float toastUntil, hurtUntil, endTime;
     bool VR => !rig.Desktop && !rig.Simulated;
-    string Memory => Memories[Mathf.Clamp(player.coin / 100, 0, Memories.Length - 1)];
 
     void Start()
     {
@@ -101,7 +91,7 @@ public sealed class CastleHUD : MonoBehaviour
         }
         if (rig.JournalOpen != journal.gameObject.activeSelf)
         {
-            if (rig.JournalOpen) journal.Show(visited, Memory);
+            if (rig.JournalOpen) journal.Show(visited);
             else journal.gameObject.SetActive(false);
         }
         bool explore = !rig.JournalOpen && !notice.Reading;
@@ -144,15 +134,18 @@ public sealed class CastleHUD : MonoBehaviour
     void ShowPrompt(bool explore)
     {
         string text = "";
-        if (!explore)
+        if (rig.Desktop && !rig.CanLook && !Application.isBatchMode)
+            text = "点击画面继续探索";
+        else if (rig.SimulatorIdle)
+            text = "按 U 恢复身体控制";
+        else if (!explore)
             text = rig.Desktop ? "WASD   迈步启程     ·     鼠标   环视     ·     TAB   手记" :
                 rig.Simulated ? "U   切换身体     ·     WASD   移动     ·     TAB   手记" :
                 "左摇杆   移动     ·     右摇杆   转向     ·     左手主键   手记";
         else if (rig.Desktop)
         {
             reticle.texture = actions.InReach ? active : normal;
-            text = !rig.CanLook && !Application.isBatchMode ? "点击画面继续探索" :
-                actions.InReach ? ActionHint() : actions.Prompt;
+            text = actions.InReach ? ActionHint() : actions.Prompt;
         }
         if (explore && text.Length == 0 && head.position.x < -15f && head.position.x > -19.5f)
             text = gallery.IsUnlocked ? (gallery.GetDoorAngle(0) < 24 && gallery.GetDoorAngle(1) < 24 ? "拉开黄铜门环，进入密室" : "") :
@@ -196,7 +189,7 @@ public sealed class CastleHUD : MonoBehaviour
         coins.text = player.coin / 100 + " / 5";
         if (delta <= 0) return;
         feedback.PlayOneShot(coinSound, .5f);
-        Say(Memory, 3.35f);
+        Say(journal.Latest, 3.35f);
     }
 
     void Click(int digit) => feedback.PlayOneShot(buttonSound, .38f);

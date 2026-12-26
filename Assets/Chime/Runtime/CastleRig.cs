@@ -24,6 +24,8 @@ public class CastleRig : MonoBehaviour
 
     public bool Desktop { get; private set; }
     public bool Simulated => deviceSimulator != null;
+    public bool SimulatorIdle => Simulated && !deviceSimulator.manipulatingFPS &&
+        !deviceSimulator.manipulatingLeftDevice && !deviceSimulator.manipulatingRightDevice;
     public bool JournalOpen { get; private set; }
     public bool CanLook => Desktop && Cursor.lockState == CursorLockMode.Locked && !JournalOpen && Time.frameCount != capturedAt;
 
