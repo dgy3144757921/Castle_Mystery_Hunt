@@ -1,0 +1,272 @@
+古堡寻秘 · 第十三响    本机验收摘录
+2026-12-27   Windows x64   Unity 2022.3.17f1c1   NVIDIA GeForce RTX 4060 Laptop GPU
+工程快照 40018bf    版本基线 e0db6ed    工作分支 local/castle-night
+
+以下按测试目的摘录运行日志。结果对应本机及本版场景，时间与生命值会随路线变化。
+直接启动检查使用原始运行包。流程测试在隔离副本中运行，临时驱动没有进入交付程序。
+这台电脑未连接活动的 OpenXR 运行时，启动时检测会返回 XR_ERROR_RUNTIME_UNAVAILABLE。
+检查各启动方式是否随即进入对应模式。编辑器无图形自检与 D3D11 实际构建分开执行。
+双手和双眼使用模拟设备。没有连接实体头显，未测真机帧率、佩戴舒适度与打印色差。
+
+01   打开与构建
+────────────────────────────────────────────────
+工作区正式构建
+[CastleQA] Build Succeeded 353727758 bytes / 0 errors in 00:01:05.6135650
+从 Git 导出三项目录，在新路径生成 Library，使用本机 Unity 与可用的包缓存。
+Archive root 40018bf09644c65194d0288c4dedacad4b699d2f PASS 1665 tracked Unity files, valid CRC. No Library
+[CastleScene] PASS 入口、相机、角色、双画、门环、锁盘、金币、手记及出口引用完整。
+[LockTest] 通过 · 0 至 9 各有一个按键
+[LockTest] 通过 · 按键均有碰撞体和 Image
+[LockTest] 通过 · 所有按键位置互异
+[LockTest] 通过 · 初始为三位密码锁
+[LockTest] 通过 · 拒绝无效数字
+[LockTest] 通过 · 手动清空
+[LockTest] 通过 · 输错后可立即重试
+[LockTest] 通过 · 同次触发去重
+[LockTest] 通过 · 输入回显和重复接线保护
+[LockTest] 通过 · 正确输入只解锁一次
+[LockTest] 通过 · 解锁后不再接收输入
+[LockTest] PASS
+独立构建从 Build Settings 读取 Main，未向源工程中添加构建脚本。
+Build Finished, Result: Success.
+Exiting without the bug reporter. Application will terminate with return code 0
+核对发行版和重新构建版的脚本方法体、场景与共享资源。工程路径不同，未要求整个 DLL 逐字节一致。
+[Source] PASS 260 non-empty method bodies match (managed IL)
+[Source] PASS level0
+[Source] PASS sharedassets0.assets
+[Source] PASS sharedassets0.assets.resS
+[Source] PASS resources.assets
+[Source] PASS RuntimeInitializeOnLoads.json
+[Source] PASS ScriptingAssemblies.json
+  本机运行包    [古堡寻秘] 桌面模式    [古堡寻秘] XR 模拟器
+  解压后的离线展示包    [古堡寻秘] 桌面模式    [古堡寻秘] XR 模拟器
+  工程备份重新构建    [古堡寻秘] 桌面模式    [古堡寻秘] XR 模拟器
+
+02   编辑器专项检查
+────────────────────────────────────────────────
+本段有测试定位。每组只摘录部分用例，行数含同一动作在不同画框、门扇上的复查。
+
+  面板与交互器配置    工具调整阶段的独立测试
+[CastleQA] PASS original panel exists
+[CastleQA] PASS untouched panel
+[CastleQA] PASS idempotent keypad restoration
+[CastleQA] PASS restored buttons
+[CastleQA] PASS idempotent UI ray
+[CastleQA] PASS two shared interactors
+
+  角色与拾取    9 条通过记录
+[CastleQA] PASS five coins = 500
+[CastleQA] PASS full health retains medicine
+[CastleQA] PASS healing cap
+[CastleQA] PASS single pickup
+[CastleQA] PASS end state locked
+
+  插槽、触发器和门    29 条通过记录
+[CastleQA] PASS open journal disables all interaction
+[CastleQA] PASS close journal restores all interaction
+[CastleQA] PASS reject mismatched painting
+[CastleQA] PASS no coin bypass
+[CastleQA] PASS gate opens after five coins
+[CastleQA] PASS walk through gate
+[CastleQA] PASS win reaches final state
+
+  准星、锁盘、手记和通关    27 条通过记录
+[CastleQA] PASS sealed last entry
+[CastleQA] PASS Q releases
+[CastleQA] PASS wall blocks shortcut from adjacent hall
+[CastleQA] PASS correct retry via keypad
+[CastleQA] PASS all five memories
+[CastleQA] PASS action walkthrough
+
+03   Windows 连续路线与失败重开
+────────────────────────────────────────────────
+按 30 帧的逻辑时间推进。脚本通过 CharacterController.Move 连续行走，调用场景交互，
+经过巡逻、受伤、治疗、五次拾取、密码校验与终门碰撞。下列秒数为游戏时间。
+[Task] 前往西廊，挂回日月双画
+[Walk] 517 / 17.23 (-17.31, 0.02, -1.74) life=100 gold=0 use 拾起《初阳》
+[Walk] 574 / 19.13 (-17.31, 0.02, -1.74) life=100 gold=0 use 嵌入画框
+[Walk] 664 / 22.13 (-17.31, 0.02, -0.07) life=100 gold=0 use 拾起《暮月》
+[Walk] 719 / 23.97 (-17.31, 0.02, -0.07) life=100 gold=0 use 嵌入画框
+[Walk] 719 / 23.97 (-17.31, 0.02, -0.07) life=100 gold=0 gallery solved
+[Task] 拉开门环，查看密室长桌
+[Walk] 815 / 27.17 (-17.38, 0.02, -0.87) life=100 gold=0 use 拉开双扇门
+[Walk] 862 / 28.73 (-17.81, 0.02, -0.87) life=100 gold=100 collect 100
+[Task] 循手记地图，集齐五枚金币
+[Walk] 1939 / 64.63 (-5.28, 0.04, -1.40) life=75 gold=100 damage -25
+[Walk] 1959 / 65.30 (-5.27, 0.04, -2.72) life=75 gold=200 collect 100
+[Walk] 2462 / 82.07 (2.91, 0.04, -0.97) life=75 gold=300 collect 100
+[Walk] 2583 / 86.10 (0.62, 0.02, 0.28) life=50 gold=300 damage -25
+[Walk] 2644 / 88.13 (2.61, 0.04, 2.60) life=100 gold=300 damage 50
+[Walk] 3156 / 105.20 (7.53, 0.02, -1.78) life=75 gold=300 damage -25
+[Walk] 3179 / 105.97 (8.17, 0.02, -2.76) life=75 gold=400 collect 100
+[Walk] 3612 / 120.40 (-0.45, 0.02, 10.29) life=75 gold=500 collect 100
+[Task] 到北面终门，输入三位口令
+[Walk] 3703 / 123.43 (-1.04, 0.02, 10.66) life=75 gold=500 memories
+[Walk] 3991 / 133.03 (1.11, 0.02, 9.70) life=75 gold=500 digit 3
+[Walk] 4015 / 133.83 (1.11, 0.02, 9.70) life=75 gold=500 digit 4
+[Walk] 4039 / 134.63 (1.11, 0.02, 9.70) life=75 gold=500 digit 0
+[Walk] 4039 / 134.63 (1.11, 0.02, 9.70) life=75 gold=500 gate released
+[Walk] 4039 / 134.63 (1.11, 0.02, 9.70) life=75 gold=500 correct code
+[Task] 拉开终门，走向晨光
+[Walk] 4194 / 139.80 (-1.18, 0.02, 10.24) life=75 gold=500 use 拉开双扇门
+[Walk] 4326 / 144.20 (-1.18, 0.02, 13.54) life=75 gold=500 finish True
+[Walk] 4633 / 154.43 (-1.18, 0.02, 13.54) life=75 gold=500 DONE won=True
+
+  早期报告记录    [Walk] 4093 / 136.43 (-1.18, 0.02, 13.54) life=50 gold=500 DONE won=True
+  录屏素材批次    [Walk] 4634 / 154.47 (-1.18, 0.02, 13.54) life=50 gold=500 DONE won=True
+  生命归零后重载场景
+[Pilot] restart=True
+
+  独立工程的复测    另附测试程序集，核对游戏程序集、场景和主配置与重新构建版一致。
+[ColdWalk] PASS level0
+[ColdWalk] PASS Managed\Assembly-CSharp.dll
+[ColdWalk] PASS globalgamemanagers
+  无窗口逻辑检查
+[Walk] 4646 / 154.87 (-1.18, 0.02, 13.54) life=75 gold=500 DONE won=True
+[ColdWalk] result=PASS
+  桌面画面复核
+  窗口显示测试曾在 1440 × 900 下确认游戏相机自动绘制及开场、地图和回忆页。
+[Pilot] natural URP frames=154 culls=0 rendered=195 screenshot=True timeScale=1 loader= gfx=URP-HighFidelity (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)
+  后台隐藏窗口测试发现 Unity 会跳过常规绘制。为验证独立工程的全程画面，
+  在 D3D11 上由测试脚本逐帧调用游戏相机，将画面绘制至 1920 × 1080 离屏纹理。
+  另抽查铭牌、画廊、密码盘与终幕等 15 帧。测试用时不代表游戏或头显帧率。
+[ColdWalk] 1920x1080 quality=High Fidelity vSync=0 renderer=NVIDIA GeForce RTX 4060 Laptop GPU inBatch=True
+[ColdWalk] using offscreen render texture
+[Walk] 4633 / 154.43 (-1.18, 0.02, 13.54) life=75 gold=500 DONE won=True
+[ColdWalk] result=PASS
+  路线帧数 4633    URP 相机绘制 4633 次
+  另外两轮把屏幕叠加界面投射到采集相机，分别抽查 16 帧，覆盖 4∶3 和 16∶10。
+  真实投影机的亮度和像素密度仍需在教室现场确认。
+[ColdWalk] 1024x768 quality=High Fidelity vSync=0 renderer=NVIDIA GeForce RTX 4060 Laptop GPU inBatch=True
+[Walk] 4633 / 154.43 (-1.18, 0.02, 13.54) life=75 gold=500 DONE won=True
+[ColdWalk] result=PASS
+  路线帧数 4633    URP 相机绘制 4633 次
+[ColdWalk] 2560x1600 quality=High Fidelity vSync=0 renderer=NVIDIA GeForce RTX 4060 Laptop GPU inBatch=True
+[Walk] 4633 / 154.43 (-1.18, 0.02, 13.54) life=75 gold=500 DONE won=True
+[ColdWalk] result=PASS
+  路线帧数 4633    URP 相机绘制 4633 次
+
+04   XR Device Simulator 双手分段检查
+────────────────────────────────────────────────
+各用一只模拟手柄抓画、落槽、拉环、按键。场次之间重定位，金币通过碰撞补齐。
+
+[Pilot] selected ray=Left Ray Controller T for left, Y for right
+[Pilot] gallery hinge 60
+[Pilot] XR digit 3
+[Pilot] XR digit 4
+[Pilot] XR digit 0
+[Pilot] pickup collision gate 500 True frames=672
+[Pilot] first hinge 60
+[Pilot] second hinge 60
+[Pilot] XRShow result=0 frames=972 seated=2 angle=60 code=True
+
+[Pilot] selected ray=Right Controller T for left, Y for right
+[Pilot] gallery hinge 60
+[Pilot] XR digit 3
+[Pilot] XR digit 4
+[Pilot] XR digit 0
+[Pilot] pickup collision gate 500 True frames=672
+[Pilot] first hinge 60
+[Pilot] second hinge 60
+[Pilot] XRShow result=0 frames=972 seated=2 angle=60 code=True
+
+05   Mock HMD 双眼与输入
+────────────────────────────────────────────────
+测试副本分别使用 Single Pass Instanced 与 Multi Pass，每组取 10 个时点、20 张单眼图。
+检查手记初次开启距离、头部移动后的位置稳定性、关闭后的恢复及追踪失效。
+
+[Stereo] serialized shade present
+[Stereo] mock mode SinglePassInstanced accepted=True resolution=True
+[Stereo] HUD WorldSpace at (0.00, 0.00, 1.65) parent=Main Camera tracking=Unknown
+[Stereo] start passes=1 rendered=21 stereo=True eye=(-10.01, 1.57, -3.96) fov=111.2897
+[Stereo] start pass0 eyes=2 texture=XR Texture [1] (UnityEngine.RenderTexture) dims=1536x1536 samples=1 depth=2
+[Stereo] journal drift (metres)=0 deg=0 parent=XR Origin (XR Rig)
+[Stereo] resume parent=Main Camera distance=1.65 scale=0.00132
+[Stereo] DONE rendered=790 pictures=20
+  手柄断言通过 13 项
+[Stereo] PASS two ray interactor positions
+[Stereo] PASS both tracked rays are visible
+[Stereo] PASS left primary opens journal once, pauses clock and ray input
+[Stereo] PASS no rays in journal
+[Stereo] PASS right primary opens memories once
+[Stereo] PASS close restores world time and interactors
+[Stereo] PASS resume tracked rays
+[Stereo] PASS hide untracked hands
+[Stereo] PASS resume after tracking returns
+[Stereo] PASS journal blocks trigger input on keypad
+[Stereo] PASS tracked trigger fires once per digit
+[Stereo] PASS code alone does not release final door
+[Stereo] PASS hide disconnected hands
+[Stereo] typed with controller: 340
+[Stereo] DONE handheld failures=0
+
+[Stereo] serialized shade present
+[Stereo] mock mode MultiPass accepted=True resolution=True
+[Stereo] HUD WorldSpace at (0.00, 0.00, 1.65) parent=Main Camera tracking=Unknown
+[Stereo] start passes=2 rendered=42 stereo=True eye=(-10.01, 1.57, -3.96) fov=111.6592
+[Stereo] start pass0 eyes=1 texture=XR Texture [1] (UnityEngine.RenderTexture) dims=1536x1536 samples=1 depth=1
+[Stereo] start pass1 eyes=1 texture=XR Texture [2] (UnityEngine.RenderTexture) dims=1536x1536 samples=1 depth=1
+[Stereo] journal drift (metres)=0 deg=0 parent=XR Origin (XR Rig)
+[Stereo] resume parent=Main Camera distance=1.65 scale=0.00132
+[Stereo] DONE rendered=1770 pictures=20
+  手柄断言通过 13 项
+[Stereo] typed with controller: 340
+[Stereo] DONE handheld failures=0
+
+06   展示包、影片与文档
+────────────────────────────────────────────────
+PASS all 232 exhibition files match CRC/SHA-256 681196285 bytes unzipped
+Testing edge 159.0.4402.78
+AXE {"passes":30,"violations":[]}
+Video width, height, duration and caption count [ 1920, 1080, 211.6, 48 ]
+Chapter seeks pass
+Browser errors: []
+PASS edge
+  窗口宽度    1440 / 1024 / 768 / 390 / 320 / 1920 px
+Testing chrome 159.0.8154.113
+AXE {"passes":30,"violations":[]}
+Video width, height, duration and caption count [ 1920, 1080, 211.6, 48 ]
+Chapter seeks pass
+Browser errors: []
+PASS chrome
+  窗口宽度    1440 / 1024 / 768 / 390 / 320 / 1920 px
+
+录屏    1920 × 1080    H.264 30 fps    6348 帧    211.600 s    AAC 48 kHz 双声道
+I:         -20.8 LUFS
+Peak:       -1.6 dBFS
+01-古堡寻秘-午夜与空间.pdf    1 页    900 × 1600 mm
+02-第十三响-破晓与机关.pdf    1 页    900 × 1600 mm
+设计说明.pdf    6 页    210 × 297 mm
+现场演示卡.pdf    3 页    297 × 210 mm
+钟楼美术图录.pdf    3 页    297 × 210 mm
+
+07   本次输出的文件字节数与 SHA-256
+────────────────────────────────────────────────
+未补填组号、学号与分工的初始版。编辑、重新导出或重新打包后校验值会改变。
+
+Builds/古堡寻秘·第十三响-Windows-x64.zip
+  128798162 bytes   486f3b33cc0292c786d2501f30a5f627e93461d3ae28c4ee97b263678f171921
+Builds/古堡寻秘·第十三响-离线展示.zip
+  457342179 bytes   32c1178234993b4a7e09b549dc4a6e585fdc0466c0b323a4ee7ef434bcd368d6
+Builds/工程备份/古堡寻秘·第十三响-Unity工程.zip
+  169391248 bytes   044f77dc7219bb85dcc485e93ab31e2fc6bd80d72cfdc98e515cb5c88595af37
+Builds/Media/古堡寻秘·第十三响-录屏.mp4
+  205765159 bytes   102d8f2642acb2ba293c317937412ef97c649234656ee9784a25927f6da22ce2
+Deliverables/展板/01-古堡寻秘-午夜与空间.jpg
+  9074658 bytes   8392b45e96314e81cf726210d2de70f88d764fbdd2defa83610fffc2c4088b77
+Deliverables/展板/01-古堡寻秘-午夜与空间.pdf
+  7691237 bytes   433d36f423212179a048956af13da7646bc42d1f9ac4fe977408a0cc51fba73a
+Deliverables/展板/02-第十三响-破晓与机关.jpg
+  11143916 bytes   9741a84098ce28c6e26f40691da359a98e038e8a33d32cffd284577c36a6953c
+Deliverables/展板/02-第十三响-破晓与机关.pdf
+  16418240 bytes   5ef734a51accbd614048b67b57df8cf9ef0ba4c8f979d13a57e14e83a9d1389d
+Deliverables/报告/设计说明.docx
+  16063975 bytes   d32c6ac52cd7a4eaf0b4d6a6e183678be1185e9499cc9e6a98b483d8a221600c
+Deliverables/报告/设计说明.pdf
+  16616614 bytes   c44859ffc831b70404a56020485a7b47e15e5d551e7f37d83a8effe92b846c8b
+Deliverables/现场演示卡.pdf
+  6373478 bytes   626fd20d0f688636e5010a3afb7bd70f7a5baf875d339c390988bbb742f2b3ba
+Deliverables/美术源文件/古堡寻秘·第十三响-美术资产.zip
+  25175916 bytes   e5faa641a12ef7cfbd00e598faea93213f184ec6eced1034a82bf16347b61cea
+Deliverables/美术源文件/钟楼美术图录.pdf
+  4271738 bytes   29d72b849faff04b2e8d4aed8bc36120ca91540f0b59358efc822cd0a74387de
