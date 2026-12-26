@@ -49,8 +49,15 @@ public static class CastleSceneCheck
             "应只启用 XR Origin 下的主相机。");
         Require(player.CompareTag("Player") && player.transform.IsChildOf(rig.transform) &&
                 player.TryGetComponent<Collider>(out var body) && body.enabled, "检查玩家层级、标签和身体碰撞体。");
-        Require(rig.GetComponentsInChildren<XRRayInteractor>(true).Count(r => r.enabled && r.enableUIInteraction) >= 2,
-            "检查左右手射线是否可操作界面。");
+        var hands = new SerializedObject(rig).FindProperty("hands");
+        Require(hands.arraySize == 2, "请按左、右顺序绑定两只手柄。");
+        for (int i = 0; i < hands.arraySize; i++)
+        {
+            var hand = hands.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
+            Require(hand && hand.transform.IsChildOf(rig.transform) &&
+                    hand.GetComponentsInChildren<XRRayInteractor>(true).Any(r => r.enabled && r.enableUIInteraction) &&
+                    hand.GetComponentInChildren<XRInteractorLineVisual>(true), $"请检查手柄 {i + 1} 的射线和界面交互。");
+        }
 
         var gallery = Single<PaintingDoorUnlock>();
         var gate = Single<FinalDoorUnlock>();
@@ -69,6 +76,8 @@ public static class CastleSceneCheck
 
         var panel = Single<CombinationLock>();
         var hud = Single<CastleHUD>();
+        Require(Reference(hud, "stereoOverlay") && Reference(hud, "endingShade") &&
+                Reference(hud, "head") == Camera.main.transform, "检查头显界面的材质、结局遮罩和相机。");
         Require(panel.TryGetComponent<Canvas>(out var canvas) && canvas.worldCamera == Camera.main, "请检查锁盘事件相机。");
         Require(Reference(gate, "lockPanel") == panel && Reference(hud, "lockPanel") == panel &&
                 Reference(Single<DesktopActions>(), "keypad") == panel, "请检查终门、界面和键鼠的锁盘引用。");
