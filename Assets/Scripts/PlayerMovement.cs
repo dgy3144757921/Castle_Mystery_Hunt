@@ -1,65 +1,37 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>è¯¾å ‚è§’è‰²ç”¨åŠ¨ç”»æ ¹è¿åŠ¨è¡Œèµ°ã€‚XR åœºæ™¯ç”± CastleRig ç§»åŠ¨è§’è‰²ï¼Œä¿ç•™æ­¤ç»„ä»¶å¹¶å…³é—­å®ƒã€‚</summary>
 public class PlayerMovement : MonoBehaviour
 {
-    //¶¨ÒåÓÎÏ·½ÇÉ«Ğı×ªµÄËÙ¶È
     public float turnSpeed = 20f;
 
-    //¶¨ÒåÓÎÏ·½ÇÉ«ÉíÉÏµÄ×é¼ş
-    Animator m_Animator;
-    Rigidbody m_Rigidbody;
+    Animator animator;
+    Rigidbody body;
+    Vector3 movement;
+    Quaternion rotation;
 
-    //¶¨ÒåÓÎÏ·½ÇÉ«ÒÆ¶¯µÄÊ¸Á¿
-    Vector3 m_Movement;
-    //¶¨ÒåÓÎÏ·½ÇÉ«Ğı×ªµÄ½Ç¶È
-    Quaternion m_Quaternion  = Quaternion.identity;
-    // Start is called before the first frame update
     void Start()
     {
-        //»ñÈ¡ÓÎÏ·½ÇÉ«ÉíÉÏµÄ¶¯»­¿ØÖÆ»ú¡¢¸ÕÌå×é¼ş
-        m_Animator = GetComponent<Animator>();
-        m_Rigidbody = GetComponent<Rigidbody>();
+        animator = GetComponent<Animator>();
+        body = GetComponent<Rigidbody>();
+        rotation = body.rotation;
     }
 
-    private void FixedUpdate()
+    void FixedUpdate()
     {
-        //»ñÈ¡Ë®Æ½¡¢´¹Ö±·½ÏòÊÇ·ñÓĞ¼üÖµÊäÈë
-        float horizontal = Input.GetAxis("Horizontal");
-        float vertical = Input.GetAxis("Vertical");
+        // å½’ä¸€åŒ–åï¼Œæ–œå‘ä¸ç›´è¡Œé€Ÿåº¦ç›¸åŒã€‚åœæ­¥æ—¶ä¿ç•™æœå‘ã€‚
+        movement = new Vector3(Input.GetAxis("Horizontal"), 0f, Input.GetAxis("Vertical")).normalized;
+        bool walking = movement != Vector3.zero;
+        animator.SetBool("IsWalking", walking);
+        if (!walking) return;
 
-        //ÉèÖÃÓÎÏ·½ÇÉ«ÒÆ¶¯µÄ·½Ïò
-        m_Movement.Set(horizontal,0f,vertical);
-        m_Movement.Normalize();//×ö¹éÒ»»¯£¬±ÜÃâĞ±ÏòÒÆ¶¯ËÙ¶È±ä´ó
-
-        //¶¨ÒåÓÎÏ·½ÇÉ«ÊÇ·ñÒÆ¶¯µÄ bool Öµ
-        bool hasHorizontalInput = !Mathf.Approximately(horizontal,0f);//Approximately±È½ÏÊäÈëµÄÁ½¸ö¸¡µãÊıÊÇ·ñ½üËÆÏàµÈ
-        bool hasVerticalInput = !Mathf.Approximately(vertical,0f);
-
-        bool isWalking = hasHorizontalInput || hasVerticalInput;
-        //½«½ÇÉ«ÊÇ·ñÒÆ¶¯µÄboolÖµ´«Èë¶¯»­¿ØÖÆ»úÀïµÄIsWalkingÖµ
-        m_Animator.SetBool("IsWalking",isWalking);
-
-        //Ğı×ªµÄ¹ı¶É£¬Í¨¹ıÈıÎ¬ÏòÁ¿×ªËÄÔªÊıµÄ·½Ê½»ñÈ¡ÓÎÏ·½ÇÉ«µÄÄ¿±ê³¯Ïò
-        //×÷ÓÃ:½«µ±Ç°·½ÏòÏòÁ¿Ğı×ªµ½Ä¿±ê·½ÏòÏòÁ¿
-        //²ÎÊı1£ºµ±Ç°³¯Ïò ²ÎÊı¶ş£ºÄ¿±ê³¯Ïò ²ÎÊıÈı£ºÃ¿Ö¡Ğı×ªµÄ×î´ó½Ç¶È ²ÎÊı4£ºÃ¿Ö¡ÏòÁ¿¸Ä±äµÄ×î´ó³¤¶È£¬Ö»½øĞĞĞı×ª´«Èë0
-        Vector3 desirForward = Vector3.RotateTowards(transform.forward, m_Movement, Time.fixedDeltaTime * turnSpeed, 0f);
-
-        //×÷ÓÃ:ÈÃĞı×ª½Ç¶È¶ÔÆë´«ÈëµÄ·½ÏòÏòÁ¿
-        m_Quaternion = Quaternion.LookRotation(desirForward);
+        var forward = Vector3.RotateTowards(transform.forward, movement, turnSpeed * Time.fixedDeltaTime, 0f);
+        rotation = Quaternion.LookRotation(forward);
     }
 
-    private void OnAnimatorMove()//¹ÜÀíAnimator¶¯»­²úÉúµÄµÄÎ»ÒÆºÍĞı×ªµÄ»Øµ÷º¯Êı
+    void OnAnimatorMove()
     {
-        //m_Animator.deltaPosition.magnitude µ±Ç°Ö¡¸ùÔË¶¯¶¯»­Î»ÒÆµÄ¾àÀë
-        m_Rigidbody.MovePosition(m_Rigidbody.position +  m_Movement*m_Animator.deltaPosition.magnitude);
-        m_Rigidbody.MoveRotation(m_Quaternion);
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
+        body.MovePosition(body.position + movement * animator.deltaPosition.magnitude);
+        body.MoveRotation(rotation);
     }
 }
