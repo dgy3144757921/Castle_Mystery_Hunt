@@ -19265,7 +19265,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 450336392}
-  - {fileID: 594799270}
   - {fileID: 1165661858}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -21503,7 +21502,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &594799270
 RectTransform:
   m_ObjectHideFlags: 0
@@ -21517,7 +21516,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 209442106}
-  m_Father: {fileID: 483963190}
+  m_Father: {fileID: 1448348011}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -21571,8 +21570,8 @@ CanvasGroup:
   m_GameObject: {fileID: 594799269}
   m_Enabled: 1
   m_Alpha: 0
-  m_Interactable: 1
-  m_BlocksRaycasts: 1
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
 --- !u!1 &603052690
 GameObject:
@@ -38761,6 +38760,7 @@ RectTransform:
   - {fileID: 10400063}
   - {fileID: 434818507}
   - {fileID: 582522931}
+  - {fileID: 594799270}
   m_Father: {fileID: 91535139}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -38902,6 +38902,8 @@ MonoBehaviour:
   active: {fileID: 2800000, guid: f529ec32b1bbd8545ad65ee109aaccd3, type: 3}
   toast: {fileID: 1611186318}
   finale: {fileID: 582522932}
+  failure: {fileID: 594799273}
+  caughtArt: {fileID: 209442106}
   outcome: {fileID: 1988289103}
   afterword: {fileID: 974612175}
   replay: {fileID: 244017313}

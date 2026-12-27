@@ -20,7 +20,8 @@ public sealed class CastleHUD : MonoBehaviour
     [SerializeField] RectTransform healthBar, alertBar;
     [SerializeField] RawImage damage, reticle, endingShade;
     [SerializeField] Texture normal, active;
-    [SerializeField] CanvasGroup toast, finale;
+    [SerializeField] CanvasGroup toast, finale, failure;
+    [SerializeField] RectTransform caughtArt;
     [SerializeField] Text outcome, afterword, replay;
     [SerializeField] KeeperJournal journal;
     [SerializeField] Material stereoOverlay;
@@ -46,6 +47,7 @@ public sealed class CastleHUD : MonoBehaviour
         ending.OnFinished += End;
         journal.gameObject.SetActive(false);
         finale.gameObject.SetActive(false);
+        failure.gameObject.SetActive(false);
         toast.alpha = 0;
         OnHealth(0);
         OnCoin(0);
@@ -75,8 +77,11 @@ public sealed class CastleHUD : MonoBehaviour
         // 给开场铭牌和锁盘留出视野中央，操作提示放在下方。
         ((RectTransform)transform).sizeDelta = new Vector2(1840, 1520);
         prompt.transform.parent.localScale = Vector3.one * 1.18f;
-        // 扩大遮罩，避免双眼视野边缘出现矩形色块。手记和结局的正文保持居中。
-        damage.rectTransform.localScale = Vector3.one * 2.55f;
+        // 扩大遮罩覆盖双眼视野，保持失败插画在视野中央的原有尺寸。
+        const float coverScale = 2.55f;
+        damage.rectTransform.localScale = Vector3.one * coverScale;
+        failure.transform.localScale = Vector3.one * coverScale;
+        caughtArt.localScale = Vector3.one / coverScale;
         var padding = new Vector2(1920, 1820);
         ((RectTransform)journal.transform).sizeDelta = padding;
         ((RectTransform)finale.transform).sizeDelta = padding;
@@ -100,8 +105,9 @@ public sealed class CastleHUD : MonoBehaviour
     {
         if (ending.Finished)
         {
-            float wait = ending.Won ? 1.2f : 0f;
-            finale.alpha = Mathf.Clamp01((Time.time - endTime - wait) * (ending.Won ? 1.1f : 3f));
+            float elapsed = Time.time - endTime;
+            if (ending.Won) finale.alpha = Mathf.Clamp01((elapsed - 1.2f) * 1.1f);
+            else failure.alpha = Mathf.Clamp01(elapsed);
             return;
         }
         if (rig.JournalOpen != journal.gameObject.activeSelf)
@@ -244,9 +250,15 @@ public sealed class CastleHUD : MonoBehaviour
         damage.enabled = false;
         toast.alpha = 0;
         endTime = Time.time;
-        outcome.text = won ? "第 十 三 响" : "午 夜 回 环";
-        afterword.text = won ? "钟声越过长桥。守卫放下了灯，师父终于看见了清晨。" : "守卫的灯再次亮起。下一次，借墙影避开他们的视线。";
-        replay.text = !won ? "即将回到起点" : VR ? "右手主键    再次启程" : "R    再次启程        /        ESC    离开古堡";
+        if (!won)
+        {
+            failure.alpha = 0;
+            failure.gameObject.SetActive(true);
+            return;
+        }
+        outcome.text = "第 十 三 响";
+        afterword.text = "钟声越过长桥。守卫放下了灯，师父终于看见了清晨。";
+        replay.text = VR ? "右手主键    再次启程" : "R    再次启程        /        ESC    离开古堡";
         finale.alpha = 0;
         finale.gameObject.SetActive(true);
     }
