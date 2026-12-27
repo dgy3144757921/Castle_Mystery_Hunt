@@ -44553,7 +44553,7 @@ MonoBehaviour:
   hands:
   - {fileID: 524533935}
   - {fileID: 1217631394}
-  useSimulator: 0
+  useSimulator: 1
   walkSpeed: 1.85
 --- !u!143 &1755835988
 CharacterController:
