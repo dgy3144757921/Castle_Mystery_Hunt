@@ -83,7 +83,7 @@ public class DesktopActions : MonoBehaviour
             if (target.TryGetComponent<XRButtonInteractable>(out var key))
             {
                 InReach = keypad.IsLocked;
-                Prompt = InReach ? "输入数字  ·  退格清空" : "密码已确认";
+                Prompt = InReach ? "输入数字" : "密码已确认";
                 if (use && InReach) key.TryPress();
                 return;
             }
@@ -134,7 +134,7 @@ public class DesktopActions : MonoBehaviour
         {
             picture.SetPositionAndRotation(eye.TransformPoint(.48f, -.44f, .88f),
                 eye.rotation * Quaternion.Euler(18, 212, -8));
-            Prompt = index == 0 ? "对准月纹画框  ·  Q 放回" : "对准日纹画框  ·  Q 放回";
+            Prompt = index == 0 ? "对准月纹画框" : "对准日纹画框";
         }
     }
 }

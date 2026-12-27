@@ -16,8 +16,8 @@ public sealed class CastleHUD : MonoBehaviour
     [SerializeField] GameEnding ending;
     [Header("探索")]
     [SerializeField] GameObject status;
-    [SerializeField] Text health, coins, chapter, objective, prompt, message, mapHint;
-    [SerializeField] RectTransform healthBar, alertBar;
+    [SerializeField] Text health, coins, chapter, objective, prompt, message;
+    [SerializeField] RectTransform healthBar;
     [SerializeField] RawImage damage, reticle, endingShade;
     [SerializeField] Texture normal, active;
     [SerializeField] CanvasGroup toast, finale, failure;
@@ -29,8 +29,6 @@ public sealed class CastleHUD : MonoBehaviour
     [SerializeField] AudioSource feedback;
     [SerializeField] AudioClip coinSound, buttonSound;
 
-    const string KeypadHint = "射线对准数字，按下扳机";
-    string lastAction, actionHint;
     bool visited;
     float toastUntil, hurtUntil, endTime;
     bool VR => !rig.Desktop && !rig.Simulated;
@@ -39,7 +37,6 @@ public sealed class CastleHUD : MonoBehaviour
     {
         if (VR) ConfigureVisor();
         reticle.enabled = rig.Desktop;
-        if (VR) mapHint.text = "左主键   手记";
         player.HealthChanged += OnHealth;
         player.CoinChanged += OnCoin;
         lockPanel.DigitEntered += Click;
@@ -127,10 +124,6 @@ public sealed class CastleHUD : MonoBehaviour
         bool atGate = head.position.z > 9 && Mathf.Abs(head.position.x) < 2.4f;
         ShowTask(atGate);
         ShowPrompt(GetPrompt(explore, atGate));
-        float alert = player.Alert;
-        var alarm = alertBar.parent.gameObject;
-        if (alarm.activeSelf != (alert > 0)) alarm.SetActive(alert > 0);
-        if (alert > 0) alertBar.sizeDelta = new Vector2(290 * alert, 6);
         toast.alpha = Mathf.Clamp01((toastUntil - Time.time) * 2.4f);
         damage.enabled = Time.time < hurtUntil;
         if (damage.enabled) damage.color = new Color(.84f, .04f, .09f, (hurtUntil - Time.time) * .61f);
@@ -143,7 +136,7 @@ public sealed class CastleHUD : MonoBehaviour
         const string bell = "III     /     最 后 一 响";
 
         // 头显能独立转头和瞄准。靠近锁盘时用右上角提示，让出最下排的数字。
-        if (VR && atGate && !gate.IsCodeEntered) SetTask("终 门 口 令", KeypadHint);
+        if (VR && atGate && !gate.IsCodeEntered) SetTask("终 门 口 令", "输入三位口令");
         else if (gate.IsUnlocked) SetTask(bell, "拉开终门，走向晨光");
         else if (!gallery.IsUnlocked) SetTask(pictures, "前往西廊，挂回日月双画");
         else if (!visited && !gate.IsCodeEntered) SetTask(minute, "拉开门环，查看密室长桌");
@@ -160,31 +153,23 @@ public sealed class CastleHUD : MonoBehaviour
 
     string GetPrompt(bool explore, bool atGate)
     {
-        if (rig.Desktop && !rig.CanLook && !Application.isBatchMode) return "点击画面继续探索";
-        if (rig.SimulatorIdle) return "按 U 恢复身体控制";
-        if (!explore)
-        {
-            if (rig.Desktop) return "WASD   迈步启程     ·     鼠标   环视     ·     TAB   手记";
-            if (rig.Simulated) return "U   切换身体     ·     WASD   移动     ·     TAB   手记";
-            return "左摇杆   移动     ·     右摇杆   转向     ·     左手主键   手记";
-        }
+        if (!explore || rig.SimulatorIdle) return "";
+        if (rig.Desktop && !rig.CanLook && !Application.isBatchMode) return "";
         if (rig.Desktop)
         {
             reticle.texture = actions.InReach ? active : normal;
-            if (actions.InReach) return ActionHint();
             if (actions.Prompt.Length > 0) return actions.Prompt;
         }
         if (head.position.x < -15f && head.position.x > -19.5f)
         {
             if (!gallery.IsUnlocked)
-                return rig.Desktop ? "对准画作按 E，再对准同纹空框按 E" : "握住画作，移至同纹空框后松开";
+                return rig.Desktop ? "把画作挂回同纹空框" : "握住画作，移至同纹空框后松开";
             if (gallery.GetDoorAngle(0) < 24 && gallery.GetDoorAngle(1) < 24) return "拉开黄铜门环，进入密室";
         }
         if (!atGate) return "";
         if (gate.IsUnlocked) return "门环已解封，穿过终门";
         if (gate.IsCodeEntered) return "口令已确认，查看手记中的进度";
-        if (VR) return "";
-        return rig.Desktop ? "面向锁盘，点击数字或使用数字键" : KeypadHint;
+        return "";
     }
 
     void ShowPrompt(string text)
@@ -194,25 +179,11 @@ public sealed class CastleHUD : MonoBehaviour
         if (prompt.text != text) prompt.text = text;
     }
 
-    string ActionHint()
-    {
-        if (actions.Prompt != lastAction)
-        {
-            lastAction = actions.Prompt;
-            actionHint = "E    /    左键      " + lastAction;
-        }
-        return actionHint;
-    }
-
     void OnHealth(float delta)
     {
         health.text = "生命   " + Mathf.CeilToInt(player.hp);
         healthBar.sizeDelta = new Vector2(152 * player.hp / player.maxHp, 9);
-        if (delta < 0)
-        {
-            hurtUntil = Time.time + .72f;
-            Say("守卫发现了你，离开视线或躲到墙后", 1.8f);
-        }
+        if (delta < 0) hurtUntil = Time.time + .72f;
         if (delta > 0)
         {
             feedback.PlayOneShot(coinSound, .36f);
