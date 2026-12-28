@@ -17,8 +17,8 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
 
         Rigidbody body;
         Pose home;
-        bool initialKinematic;
-        float returnAt;
+        BoxCollider frame;
+        Pose carryTarget;
         PaintingDoorUnlock puzzle;
 
         public bool Carried { get; private set; }
@@ -50,7 +50,7 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
 
             home = new Pose(painting.transform.position, painting.transform.rotation);
             body = painting.GetComponent<Rigidbody>();
-            initialKinematic = body.isKinematic;
+            frame = painting.GetComponent<BoxCollider>();
             painting.trackScale = false;
             painting.throwOnDetach = false;
             painting.selectFilters.Add(this);
@@ -88,28 +88,71 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
 
         void OnSeated(SelectEnterEventArgs args) => puzzle.Evaluate();
         void OnRemoved(SelectExitEventArgs args) => puzzle.Evaluate();
-        void AfterRelease(SelectExitEventArgs args) => returnAt = Time.time + 8f;
-
-        public void RecoverIfLost()
+        void AfterRelease(SelectExitEventArgs args)
         {
-            if (!body || Carried || painting.isSelected) return;
-            if (body.position.y < home.position.y - 1f || (returnAt > 0f && Time.time >= returnAt))
-                ResetPose();
+            // XR 松手会恢复抓取前的刚体状态。初始画架上的画是固定的，松手后要解除固定。
+            if (!painting.isSelected && !Carried) Drop();
         }
 
-        // 桌面携带发生在相机前方。暂时取消碰撞，避免手持的画卡住人物或自行落入插槽。
+        void Drop()
+        {
+            body.isKinematic = false;
+            body.useGravity = true;
+            body.velocity = body.angularVelocity = Vector3.zero;
+            body.WakeUp();
+        }
+
+        public void PhysicsStep()
+        {
+            if (!body || body.isKinematic || Seated) return;
+            if (!Carried && !painting.isSelected)
+            {
+                // 掉在地面的画可以再次拾取。只有掉出关卡才回画架。
+                if (body.position.y < -1f) ResetPose();
+                return;
+            }
+
+            float dt = Time.fixedDeltaTime;
+            if (Carried)
+            {
+                body.velocity = (carryTarget.position - body.position) / dt;
+                var rotation = carryTarget.rotation * Quaternion.Inverse(body.rotation);
+                rotation.ToAngleAxis(out float angle, out Vector3 axis);
+                body.angularVelocity = axis * (Mathf.DeltaAngle(0, angle) * Mathf.Deg2Rad / dt);
+            }
+
+            // 主场景地板在 y=0。按下一物理帧的朝向计算最低角，防止转动画框时边角穿地。
+            Vector3 spin = Vector3.ClampMagnitude(body.angularVelocity, body.maxAngularVelocity);
+            Quaternion next = body.rotation;
+            if (spin.sqrMagnitude > .0001f)
+                next = Quaternion.AngleAxis(spin.magnitude * dt * Mathf.Rad2Deg, spin.normalized) * next;
+            Vector3 up = Quaternion.Inverse(next) * Vector3.up;
+            Vector3 half = Vector3.Scale(frame.size, frame.transform.lossyScale) * .5f;
+            float reach = Mathf.Abs(up.x) * half.x + Mathf.Abs(up.y) * half.y + Mathf.Abs(up.z) * half.z;
+            Vector3 velocity = body.velocity;
+            velocity.y = Mathf.Max(velocity.y, (reach - body.worldCenterOfMass.y) / dt);
+            body.velocity = Vector3.ClampMagnitude(velocity, 8f);
+        }
+
         public void SetCarried(bool carried)
         {
             Carried = carried;
-            body.detectCollisions = !carried;
-            body.isKinematic = carried || initialKinematic;
-            returnAt = 0f;
+            if (!carried) { Drop(); return; }
+            carryTarget = new Pose(body.position, body.rotation);
+            body.isKinematic = false;
+            body.useGravity = false;
+        }
+
+        public void Follow(Vector3 position, Quaternion rotation)
+        {
+            carryTarget = new Pose(position, rotation);
         }
 
         public void ResetPose()
         {
-            SetCarried(false);
-            if (!body.isKinematic) body.velocity = body.angularVelocity = Vector3.zero;
+            Carried = false;
+            body.isKinematic = true;
+            body.useGravity = false;
             body.position = home.position;
             body.rotation = home.rotation;
         }
@@ -134,7 +177,7 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
 
     void FixedUpdate()
     {
-        foreach (var item in paintings) item?.RecoverIfLost();
+        foreach (var item in paintings) item?.PhysicsStep();
     }
 
     void Evaluate()
@@ -182,6 +225,18 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
         item.SetCarried(true);
         CarriedIndex = index;
         return true;
+    }
+
+    public void MoveCarried(Vector3 position, Quaternion rotation)
+    {
+        if (CarriedIndex >= 0) paintings[CarriedIndex].Follow(position, rotation);
+    }
+
+    public void DropCarried()
+    {
+        if (CarriedIndex < 0) return;
+        paintings[CarriedIndex].SetCarried(false);
+        CarriedIndex = -1;
     }
 
     public bool CanSeat(int paintingIndex, int socketIndex)

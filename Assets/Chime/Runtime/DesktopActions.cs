@@ -117,22 +117,23 @@ public class DesktopActions : MonoBehaviour
 
     void Carry(int index, bool use, bool cancel)
     {
-        if (cancel) { gallery.ResetPainting(index); return; }
+        if (cancel) { gallery.DropCarried(); return; }
         var picture = gallery.GetPainting(index);
         var socket = gallery.GetSocket(index);
         var eye = view.transform;
         bool aligned = Facing(socket, .935f) &&
-            !Physics.Linecast(eye.position, socket.position, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            (!Physics.Linecast(eye.position, socket.position, out var hit, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(picture));
         if (aligned)
         {
-            picture.SetPositionAndRotation(socket.position + socket.forward * .12f, socket.rotation);
+            gallery.MoveCarried(socket.position + socket.forward * .12f, socket.rotation);
             InReach = gallery.CanSeat(index, index);
             Prompt = "嵌入画框";
             if (use) gallery.TrySeat(index, index);
         }
         else
         {
-            picture.SetPositionAndRotation(eye.TransformPoint(.48f, -.44f, .88f),
+            gallery.MoveCarried(eye.TransformPoint(.48f, -.44f, .88f),
                 eye.rotation * Quaternion.Euler(18, 212, -8));
             Prompt = index == 0 ? "将《暮月》挂到月纹画框" : "将《初阳》挂到日纹画框";
         }
