@@ -252,7 +252,6 @@ public sealed class CastleHUD : MonoBehaviour
         if (delta <= 0) return;
         if (count == total) collectedUntil = Time.time + 2.5f;
         feedback.PlayOneShot(coinSound, .5f);
-        Say(journal.Latest, 3.35f);
     }
 
     void Click(int digit) => feedback.PlayOneShot(buttonSound, .38f);
