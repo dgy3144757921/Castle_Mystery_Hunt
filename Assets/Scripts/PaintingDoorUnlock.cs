@@ -21,6 +21,7 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
         Pose carryTarget;
         PaintingDoorUnlock puzzle;
 
+        public bool Loose => body && !body.isKinematic && !Carried && painting && !painting.isSelected;
         public bool Carried { get; private set; }
         public bool Seated => socket && painting && socket.IsSelecting(painting);
         public bool Near => Vector3.Distance(painting.transform.position, socket.transform.position) <= puzzle.snapDistance;
@@ -263,6 +264,14 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
         }
         CarriedIndex = -1;
         return true;
+    }
+
+    public int RecallLoosePaintings()
+    {
+        int count = 0;
+        for (int i = 0; i < PaintingCount; i++)
+            if (paintings[i]?.Loose == true && ResetPainting(i)) count++;
+        return count;
     }
 
     public bool ResetPainting(int index)

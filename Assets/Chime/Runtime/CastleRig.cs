@@ -7,13 +7,14 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.XR;
 using UnityEngine.XR.Management;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 using Controller = UnityEngine.InputSystem.XR.XRController;
 
 /// <summary>头显、课堂模拟器与桌面共用一个角色。移动 XR Origin，保留真机头部姿态。</summary>
 [DefaultExecutionOrder(-150)]
 [RequireComponent(typeof(XROrigin), typeof(CharacterController))]
-public class CastleRig : MonoBehaviour
+public class CastleRig : MonoBehaviour, IXRSelectFilter
 {
     [SerializeField] PlayerAttributes player;
     [SerializeField] GameObject simulator;
@@ -27,6 +28,12 @@ public class CastleRig : MonoBehaviour
     public bool SimulatorIdle => Simulated && !deviceSimulator.manipulatingFPS &&
         !deviceSimulator.manipulatingLeftDevice && !deviceSimulator.manipulatingRightDevice;
     public bool JournalOpen { get; private set; }
+    public bool HeadBlocked { get; private set; }
+    public bool canProcess => isActiveAndEnabled;
+    readonly RaycastHit[] hits = new RaycastHit[32];
+    readonly Collider[] nearby = new Collider[32];
+    Vector3 safeHead;
+    bool hasSafeHead;
     public bool CanLook => Desktop && Cursor.lockState == CursorLockMode.Locked && !JournalOpen && Time.frameCount != capturedAt;
 
     XROrigin origin;
@@ -50,6 +57,8 @@ public class CastleRig : MonoBehaviour
         simulator.SetActive(Simulated);
         foreach (var hand in hands) hand.SetActive(!Desktop);
         interactors = GetComponentsInChildren<XRBaseInteractor>();
+        foreach (var hand in interactors)
+            if (hand is XRDirectInteractor || hand is XRRayInteractor) hand.selectFilters.Add(this);
         if (live)
         {
             leftRay = hands[0].GetComponentInChildren<XRInteractorLineVisual>();
@@ -83,8 +92,60 @@ public class CastleRig : MonoBehaviour
         tracking.trackingType = TrackedPoseDriver.TrackingType.RotationOnly;
     }
 
+    bool Obstacle(Collider hit, Transform target)
+    {
+        if (hit.transform.IsChildOf(transform) || (target && hit.transform.IsChildOf(target))) return false;
+        // 手持画作靠近脸部时不应引起黑屏。
+        return target || !hit.attachedRigidbody;
+    }
+
+    bool PathBlocked(Vector3 from, Vector3 to, float radius, Transform target = null)
+    {
+        var delta = to - from;
+        if (delta.sqrMagnitude < .000001f) return false;
+        int count = radius > 0
+            ? Physics.SphereCastNonAlloc(from, radius, delta.normalized, hits, delta.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            : Physics.RaycastNonAlloc(from, delta.normalized, hits, delta.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+            if (Obstacle(hits[i].collider, target)) return true;
+        return count == hits.Length;
+    }
+
+    public bool Process(IXRSelectInteractor hand, IXRSelectInteractable item)
+    {
+        if (!(item is XRGrabInteractable grab) || hand.IsSelecting(item)) return true;
+        if (HeadBlocked || PathBlocked(head.position, hand.transform.position, 0, grab.transform)) return false;
+        Vector3 point = grab.transform.position;
+        if (hand is XRRayInteractor ray && ray.TryGetCurrent3DRaycastHit(out var hit) &&
+            hit.transform.IsChildOf(grab.transform)) point = hit.point;
+        return !PathBlocked(head.position, point, 0, grab.transform) &&
+               !PathBlocked(hand.transform.position, point, 0, grab.transform);
+    }
+
+    void CheckHead()
+    {
+        // 保留上一次安全位置，探头穿过整堵薄墙后仍须原路退出。
+        const float radius = .09f;
+        var eye = head.position;
+        if (!hasSafeHead)
+        {
+            if (eye.y < transform.position.y + radius) return;
+            safeHead = transform.position;
+            safeHead.y = eye.y;
+            hasSafeHead = true;
+        }
+        int count = Physics.OverlapSphereNonAlloc(eye, radius, nearby, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+        HeadBlocked = count == nearby.Length || PathBlocked(safeHead, eye, radius);
+        for (int i = 0; !HeadBlocked && i < count; i++) HeadBlocked = Obstacle(nearby[i], null);
+        if (!HeadBlocked) safeHead = eye;
+    }
+
     void Update()
     {
+        if (!Desktop && !Simulated) CheckHead();
         if (player.InputLocked)
         {
             SetJournal(false);
@@ -187,6 +248,7 @@ public class CastleRig : MonoBehaviour
 
     void Move(Vector2 input, float scale)
     {
+        if (HeadBlocked) return;
         Vector3 heading = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
         Vector3 motion = heading * input.y + Vector3.Cross(Vector3.up, heading) * input.x;
         if (motion.sqrMagnitude < 0.025f) motion = Vector3.zero;
@@ -200,6 +262,8 @@ public class CastleRig : MonoBehaviour
         {
             UpdateRay(leftRay, Controller.leftHand);
             UpdateRay(rightRay, Controller.rightHand);
+            CheckHead();
+            if (HeadBlocked) return;
         }
         Vector3 feet = transform.InverseTransformPoint(head.position);
         feet.y = 0;
@@ -223,5 +287,13 @@ public class CastleRig : MonoBehaviour
     {
         SetJournal(false);
         if (Desktop) SetCursor(false);
+    }
+
+    void OnDestroy()
+    {
+        if (interactors == null) return;
+        foreach (var hand in interactors)
+            if (hand && (hand is XRDirectInteractor || hand is XRRayInteractor))
+                hand.selectFilters.Remove(this);
     }
 }

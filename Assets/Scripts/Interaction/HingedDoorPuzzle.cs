@@ -23,6 +23,8 @@ public abstract class HingedDoorPuzzle : MonoBehaviour
         [Min(1f)] public float followSharpness = 20f;
 
         Transform pivot;
+        Vector3 leafCenter, halfSize;
+        readonly Collider[] contacts = new Collider[32];
         Transform hand;
         InteractionLayerMask handLayers;
         Vector3 startPoint, pointInHand;
@@ -60,12 +62,14 @@ public abstract class HingedDoorPuzzle : MonoBehaviour
                 : bounds.center + Vector3.right * (Mathf.Sign(bounds.center.x) * bounds.extents.x);
             doorLeaf.SetParent(pivot, true);
             handle.transform.SetParent(pivot, true);
+            leafCenter = bounds.center - pivot.localPosition;
+            halfSize = bounds.extents;
 
             // 原始门扇只有网格。实体碰撞随转轴一起转动，关门时既挡玩家也挡视线。
             if (!doorLeaf.GetComponentInChildren<Collider>())
             {
                 var box = pivot.gameObject.AddComponent<BoxCollider>();
-                box.center = bounds.center - pivot.localPosition;
+                box.center = leafCenter;
                 box.size = bounds.size;
             }
 
@@ -127,6 +131,22 @@ public abstract class HingedDoorPuzzle : MonoBehaviour
             return true;
         }
 
+        bool Blocked(float angle)
+        {
+            var rotation = pivot.parent.rotation * Quaternion.Euler(0f, openSign * angle, 0f);
+            int count = Physics.OverlapBoxNonAlloc(pivot.position + rotation * leafCenter,
+                halfSize, contacts, rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = contacts[i];
+                if (hit.transform.IsChildOf(pivot)) continue;
+                // 只拦玩家和可移动实体，忽略门框、地面和手柄模型。
+                if (hit is CharacterController || (hit.attachedRigidbody && !hit.attachedRigidbody.isKinematic))
+                    return true;
+            }
+            return count == contacts.Length;
+        }
+
         public bool Tick()
         {
             if (!pivot) return false;
@@ -141,10 +161,17 @@ public abstract class HingedDoorPuzzle : MonoBehaviour
 
             if (Angle == targetAngle) return false;
             float rate = hand ? followSharpness : 6f;
-            Angle = Mathf.Lerp(Angle, targetAngle, 1f - Mathf.Exp(-rate * Time.deltaTime));
-            if (Mathf.Abs(Angle - targetAngle) < 0.05f) Angle = targetAngle;
+            float next = Mathf.Lerp(Angle, targetAngle, 1f - Mathf.Exp(-rate * Time.deltaTime));
+            if (Mathf.Abs(next - targetAngle) < 0.05f) next = targetAngle;
+            // 分段检查扫过的区域，低帧率下也不能直接跨过薄画框。
+            while (Angle != next)
+            {
+                float step = Mathf.MoveTowards(Angle, next, 1f);
+                if (Blocked(step)) break;
+                Angle = step;
+            }
             pivot.localRotation = Quaternion.Euler(0f, openSign * Angle, 0f);
-            return Angle == maxAngle;
+            return Angle == maxAngle && targetAngle == maxAngle;
         }
     }
 

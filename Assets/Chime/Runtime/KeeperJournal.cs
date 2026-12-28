@@ -17,7 +17,9 @@ public sealed class KeeperJournal : MonoBehaviour
     [SerializeField] PaintingDoorUnlock gallery;
     [SerializeField] FinalDoorUnlock gate;
     [SerializeField] PlayerAttributes player;
-    bool rightWasDown;
+    bool rightWasDown, recallArmed;
+    float recallTime;
+    string controls;
 
     static readonly string[] Lines = {
         "那晚，师父在钟楼顶上等我。\n而我又迟了一步。",
@@ -38,20 +40,29 @@ public sealed class KeeperJournal : MonoBehaviour
         return new Vector2((96 + 37 * point.x) * size.x / 2048f, (37 * point.z - 128) * size.y / 1024f);
     }
 
-    public void Show(bool inChamber)
+    void RefreshMarkers()
     {
-        gameObject.SetActive(true);
         for (int i = 0; i < items.Length; i++)
         {
             bool visible = items[i] && items[i].gameObject.activeInHierarchy;
             markers[i].gameObject.SetActive(visible);
-            if (visible) markers[i].anchoredPosition = Position(items[i].position);
+            if (visible) markers[i].anchoredPosition = Position(
+                items[i].TryGetComponent<Rigidbody>(out var body) ? body.position : items[i].position);
         }
+    }
+
+    public void Show(bool inChamber)
+    {
+        gameObject.SetActive(true);
+        RefreshMarkers();
         string code = gate.IsCodeEntered ? "已核对" : "待核对";
         seals.text = $"双画  {gallery.SeatedCount} / 2     金币  {player.coin / 100} / 5     口令{code}";
         clue.text = NextClue(inChamber);
         note.text = Latest;
         rightWasDown = CastleRig.PrimaryButton(XRNode.RightHand);
+        recallArmed = false;
+        recallTime = 0;
+        keys.text = controls;
         ShowMemories(false);
         UpdateCompass();
     }
@@ -66,6 +77,7 @@ public sealed class KeeperJournal : MonoBehaviour
             keys.text = "U  身体    WASD  移动    T  左手    Y  右手    G  握持    左键  扳机    R  切换平移与旋转    滚轮  远近";
         else
             keys.text = "左摇杆  移动       右摇杆  转向       握把  抓画或拉门环       松开  挂画       扳机  输入数字";
+        controls = keys.text + (rig.Desktop || rig.Simulated ? "    长按 Home 找回画作" : "    长按右手扳机找回画作");
     }
 
     string NextClue(bool inChamber)
@@ -83,6 +95,28 @@ public sealed class KeeperJournal : MonoBehaviour
         if ((right && !rightWasDown) || Input.GetKeyDown(KeyCode.F))
             ShowMemories(!memories.activeSelf);
         rightWasDown = right;
+        bool pressed = rig.Desktop || rig.Simulated
+            ? Input.GetKey(KeyCode.Home)
+            : InputDevices.GetDeviceAtXRNode(XRNode.RightHand).TryGetFeatureValue(CommonUsages.triggerButton, out bool down) && down;
+        UpdateRecall(pressed, Time.unscaledDeltaTime);
+    }
+
+    void UpdateRecall(bool pressed, float elapsed)
+    {
+        if (!pressed || !map.activeSelf)
+        {
+            recallArmed = map.activeSelf;
+            recallTime = 0;
+            keys.text = controls;
+            return;
+        }
+        if (!recallArmed) return;
+        recallTime += elapsed;
+        if (recallTime < 1f) return;
+        recallArmed = false;
+        int count = gallery.RecallLoosePaintings();
+        if (count > 0) RefreshMarkers();
+        keys.text = count > 0 ? $"已找回 {count} 幅画" : "无需找回画作";
     }
 
     // 避开危险后也能慢慢读完所有已拾取的回忆。未解锁的行不透露结局。

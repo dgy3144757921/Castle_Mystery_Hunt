@@ -69,12 +69,29 @@ public sealed class CastleHUD : MonoBehaviour
         if (ending) ending.OnFinished -= End;
     }
 
+    RawImage headShade;
+
     void ConfigureVisor()
     {
         var canvas = GetComponent<Canvas>();
         GetComponent<CanvasScaler>().enabled = false;
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = head.GetComponent<Camera>();
+        // 手记会停在世界坐标中，遮挡层须始终跟随双眼。
+        var cover = new GameObject("Head Occlusion", typeof(RectTransform), typeof(Canvas)).GetComponent<Canvas>();
+        cover.transform.SetParent(head, false);
+        cover.renderMode = RenderMode.WorldSpace;
+        cover.worldCamera = canvas.worldCamera;
+        cover.sortingOrder = short.MaxValue;
+        float depth = Mathf.Max(.3f, cover.worldCamera.nearClipPlane + .1f);
+        cover.transform.localPosition = Vector3.forward * depth;
+        headShade = new GameObject("Shade", typeof(RawImage)).GetComponent<RawImage>();
+        headShade.transform.SetParent(cover.transform, false);
+        headShade.rectTransform.sizeDelta = Vector2.one * (depth * 10);
+        headShade.material = stereoOverlay;
+        headShade.raycastTarget = false;
+        headShade.color = Color.clear;
+        headShade.enabled = false;
         // 给开场铭牌和锁盘留出视野中央，操作提示放在下方。
         ((RectTransform)transform).sizeDelta = new Vector2(1840, 1520);
         prompt.transform.parent.localScale = Vector3.one * 1.18f;
@@ -104,6 +121,12 @@ public sealed class CastleHUD : MonoBehaviour
 
     void LateUpdate()
     {
+        if (headShade && (rig.HeadBlocked || headShade.enabled))
+        {
+            float alpha = rig.HeadBlocked ? 1f : Mathf.MoveTowards(headShade.color.a, 0, Time.unscaledDeltaTime * 6);
+            headShade.color = new Color(0, 0, 0, alpha);
+            headShade.enabled = alpha > 0;
+        }
         if (ending.Finished)
         {
             float elapsed = Time.time - endTime;
