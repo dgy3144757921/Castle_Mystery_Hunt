@@ -134,7 +134,7 @@ public class DesktopActions : MonoBehaviour
         {
             picture.SetPositionAndRotation(eye.TransformPoint(.48f, -.44f, .88f),
                 eye.rotation * Quaternion.Euler(18, 212, -8));
-            Prompt = index == 0 ? "对准月纹画框" : "对准日纹画框";
+            Prompt = index == 0 ? "将《暮月》挂到月纹画框" : "将《初阳》挂到日纹画框";
         }
     }
 }

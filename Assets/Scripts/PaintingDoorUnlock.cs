@@ -160,6 +160,12 @@ public class PaintingDoorUnlock : HingedDoorPuzzle
     public Transform GetSocket(int index) => GetItem(index)?.socket?.transform;
     public bool IsSeated(int index) => GetItem(index)?.Seated == true;
 
+    public bool IsHeld(int index)
+    {
+        var item = GetItem(index);
+        return item != null && (item.Carried || (item.painting && item.painting.isSelected && !item.Seated));
+    }
+
     public bool CanCarry(int index)
     {
         var item = GetItem(index);

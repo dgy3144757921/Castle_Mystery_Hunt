@@ -30,6 +30,10 @@ public sealed class CastleHUD : MonoBehaviour
     [SerializeField] AudioClip coinSound, buttonSound;
 
     bool visited;
+    string coinGoal, gateProgress, missingCoins;
+    float collectedUntil;
+    bool InChamber => head.position.x < -19.6f;
+    bool InGallery => head.position.x < -15f && !InChamber;
     float toastUntil, hurtUntil, endTime;
     bool VR => !rig.Desktop && !rig.Simulated;
 
@@ -120,7 +124,7 @@ public sealed class CastleHUD : MonoBehaviour
             prompt.transform.parent.gameObject.SetActive(false);
             return;
         }
-        if (!visited && head.position.x < -19.6f) visited = true;
+        if (InChamber) visited = true;
         bool atGate = head.position.z > 9 && Mathf.Abs(head.position.x) < 2.4f;
         ShowTask(atGate);
         ShowPrompt(GetPrompt(explore, atGate));
@@ -135,40 +139,63 @@ public sealed class CastleHUD : MonoBehaviour
         const string minute = "II     /     借 来 的 一 分 钟";
         const string bell = "III     /     最 后 一 响";
 
-        // 头显能独立转头和瞄准。靠近锁盘时用右上角提示，让出最下排的数字。
-        if (VR && atGate && !gate.IsCodeEntered) SetTask("终 门 口 令", "输入三位口令");
-        else if (gate.IsUnlocked) SetTask(bell, "拉开终门，走向晨光");
-        else if (!gallery.IsUnlocked) SetTask(pictures, "前往西廊，挂回日月双画");
-        else if (!visited && !gate.IsCodeEntered) SetTask(minute, "拉开门环，查看密室长桌");
-        else if (player.coin < gate.RequiredCoin) SetTask(minute, "循手记地图，集齐五枚金币");
-        else SetTask(bell, "到北面终门，输入三位口令");
+        if (gate.IsUnlocked) SetTask(bell, "拉开终门，逃离古堡");
+        else if (atGate && VR && !gate.IsCodeEntered) SetTask("终 门 密 码", gateProgress);
+        else if (!gallery.IsUnlocked)
+        {
+            if (gallery.SeatedCount == 1)
+                SetTask(pictures, gallery.IsSeated(0) ? "将《初阳》挂回日纹画框" : "将《暮月》挂回月纹画框");
+            else SetTask(pictures, InGallery ? "将两幅画挂回对应画框" : "去左廊找地上的两幅画");
+        }
+        else if (gate.IsCodeEntered) SetTask(bell, coinGoal);
+        else if (atGate) SetTask(bell, "在右侧锁盘输入三位密码");
+        else if (InChamber) SetTask(minute, "查看长桌，算出三位密码");
+        else if (!visited) SetTask(minute, "拉开门环，进密室找密码");
+        else SetTask(bell, "去北面终门输入三位密码");
     }
 
     void SetTask(string title, string goal)
     {
-        if (objective.text == goal) return;
+        if (chapter.text == title && objective.text == goal) return;
         chapter.text = title;
         objective.text = goal;
     }
 
     string GetPrompt(bool explore, bool atGate)
     {
-        if (!explore || rig.SimulatorIdle) return "";
-        if (rig.Desktop && !rig.CanLook && !Application.isBatchMode) return "";
+        if (!explore) return "";
         if (rig.Desktop)
-        {
             reticle.texture = actions.InReach ? active : normal;
-            if (actions.Prompt.Length > 0) return actions.Prompt;
+
+        // 锁盘只验证密码。即使瞄准了数字键，也要能看出门还缺什么条件。
+        if (atGate)
+        {
+            if (gate.IsUnlocked) return "大门已解锁，拉开门环离开古堡";
+            if (gate.IsCodeEntered)
+            {
+                if (!gallery.IsUnlocked) return "密码正确，先回画廊挂好两幅画";
+                return missingCoins;
+            }
+            // 头显下把进度放在任务栏，避免挡住锁盘数字。
+            if (VR) return "";
+            if (player.coin < gate.RequiredCoin) return gateProgress;
+            return "金币已集齐，在右侧锁盘输入三位密码";
         }
-        if (head.position.x < -15f && head.position.x > -19.5f)
+
+        if (Time.time < collectedUntil) return "已集齐全部金币";
+        if (rig.Desktop && actions.Prompt.Length > 0) return actions.Prompt;
+        if (InGallery)
         {
             if (!gallery.IsUnlocked)
-                return rig.Desktop ? "把画作挂回同纹空框" : "握住画作，移至同纹空框后松开";
-            if (gallery.GetDoorAngle(0) < 24 && gallery.GetDoorAngle(1) < 24) return "拉开黄铜门环，进入密室";
+            {
+                if (gallery.IsHeld(0)) return "将《暮月》挂到月纹画框";
+                if (gallery.IsHeld(1)) return "将《初阳》挂到日纹画框";
+                return gallery.SeatedCount == 0 ? "在地上寻找《初阳》和《暮月》" : "还有一幅画在地上";
+            }
+            if (!visited && gallery.GetDoorAngle(0) < 24 && gallery.GetDoorAngle(1) < 24)
+                return "机关已解锁，拉开黄铜门环进入密室";
         }
-        if (!atGate) return "";
-        if (gate.IsUnlocked) return "门环已解封，穿过终门";
-        if (gate.IsCodeEntered) return "口令已确认，查看手记中的进度";
+        if (InChamber && !gate.IsCodeEntered) return "从近到远，数烛枝、椅脚和球的支脚";
         return "";
     }
 
@@ -193,8 +220,14 @@ public sealed class CastleHUD : MonoBehaviour
 
     void OnCoin(int delta)
     {
-        coins.text = player.coin / 100 + " / 5";
+        int count = player.coin / 100;
+        int total = gate.RequiredCoin / 100;
+        coins.text = $"{count} / {total}";
+        coinGoal = $"还需收集 {total - count} 枚金币";
+        gateProgress = count < total ? $"开门需{total}枚金币，已有{count}枚" : "金币已齐，输入三位密码";
+        missingCoins = $"密码正确，再收集 {total - count} 枚金币就能开门";
         if (delta <= 0) return;
+        if (count == total) collectedUntil = Time.time + 2.5f;
         feedback.PlayOneShot(coinSound, .5f);
         Say(journal.Latest, 3.35f);
     }
@@ -203,7 +236,7 @@ public sealed class CastleHUD : MonoBehaviour
     void WrongCode()
     {
         // 头显直接读取锁盘上的错码反馈，避免文字挡住下一次输入。
-        if (!VR) Say("口令有误。按长桌上三个编号的顺序再试一次。", 2.8f);
+        if (!VR) Say("密码错误，按密室长桌上的编号顺序重新检查。", 2.8f);
     }
 
     void Say(string line, float duration)
